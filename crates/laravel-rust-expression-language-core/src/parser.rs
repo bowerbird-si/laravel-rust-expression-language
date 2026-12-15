@@ -1,5 +1,7 @@
 // Grammar and diagnostics follow Parser from symfony/expression-language v8.2.1 (MIT).
+use std::collections::HashMap;
 use std::ops::{BitOr, BitOrAssign};
+use std::sync::Arc;
 
 use crate::ast::{Access, Expr, Id};
 use crate::lexer::is_name_start;
@@ -187,6 +189,7 @@ impl Parser {
             flags,
             arena: Vec::new(),
             depths: Vec::new(),
+            interned_names: HashMap::new(),
             nesting: 0,
             max_nesting: 0,
             work: vec![Task::Expression(0)],
@@ -250,6 +253,7 @@ struct State<'a> {
     flags: ParseFlags,
     arena: Vec<Expr>,
     depths: Vec<usize>,
+    interned_names: HashMap<String, Arc<str>>,
     nesting: usize,
     max_nesting: usize,
     work: Vec<Task>,
@@ -414,11 +418,12 @@ impl State<'_> {
             return Ok(());
         }
         let runtime_name = if self.flags.contains(ParseFlags::IGNORE_UNKNOWN_VARIABLES) {
-            name
+            self.intern_name(&name)
         } else if let Some((alias, _)) = self.names.entries.iter().find(|(_, source)| source == &name) {
-            alias.clone().unwrap_or(name)
+            self.intern_name(alias.as_deref().unwrap_or(name.as_str()))
         } else if self.at("??") {
-            self.push(Expr::Name(name, true));
+            let shared = self.intern_name(&name);
+            self.push(Expr::Name(shared, true));
             return Ok(());
         } else {
             return Err(suggest(
@@ -430,6 +435,16 @@ impl State<'_> {
         self.push(Expr::Name(runtime_name, false));
         self.work.push(Task::Postfix);
         Ok(())
+    }
+
+    fn intern_name(&mut self, name: &str) -> Arc<str> {
+        if let Some(shared) = self.interned_names.get(name) {
+            Arc::clone(shared)
+        } else {
+            let shared: Arc<str> = Arc::from(name);
+            self.interned_names.insert(name.to_owned(), Arc::clone(&shared));
+            shared
+        }
     }
 
     fn conditional(&mut self) -> Result<(), Error> {

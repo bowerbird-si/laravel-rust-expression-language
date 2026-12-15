@@ -155,19 +155,10 @@ fn terminal_dollars(ast: &Ast) -> Result<Vec<usize>, &'static str> {
                 if let GroupKind::NonCapturing(flags) = &group.kind {
                     inline_flags |= changes_anchor_flags(flags);
                 }
-                // A closing parenthesis terminates the current alternative.
-                work.push((&group.ast, true));
+                work.push((&group.ast, terminal));
             }
             Ast::Alternation(alternation) => {
-                let last = alternation.asts.len() - 1;
-                work.extend(
-                    alternation
-                        .asts
-                        .iter()
-                        .enumerate()
-                        .rev()
-                        .map(|(i, ast)| (ast, i < last || terminal)),
-                );
+                work.extend(alternation.asts.iter().rev().map(|ast| (ast, terminal)));
             }
             Ast::Concat(concat) => {
                 let last = concat.asts.len() - 1;

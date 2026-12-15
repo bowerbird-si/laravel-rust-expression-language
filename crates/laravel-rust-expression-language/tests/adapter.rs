@@ -225,3 +225,24 @@ async fn rule_rejects_an_expression_when_the_registered_factory_fails() -> larav
     .await;
     Ok(())
 }
+
+#[tokio::test]
+async fn rule_falls_back_when_provider_is_absent_inside_another_service_factory() -> laravel::Result<()> {
+    struct CheckedAtStartup;
+
+    let app = Application::configure()
+        .replace_env(Env::default())
+        .with_services(|services| {
+            services.singleton(|_| async {
+                rules(ExpressionRule::new())
+                    .validate(&input(json!("1 + 1")))
+                    .await
+                    .map_err(|error| laravel::abort_with(500, format!("{error:?}")))?;
+                Ok(CheckedAtStartup)
+            });
+        })
+        .create();
+    app.boot().await?;
+    let _service = app.resolve::<CheckedAtStartup>().await;
+    Ok(())
+}

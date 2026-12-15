@@ -67,11 +67,15 @@ impl ExpressionRule {
             match laravel::resolve::<ExpressionLanguage>().await {
                 Ok(language) => return language.lint(expression, &self.names, self.flags).is_ok(),
                 Err(error) => {
-                    let missing = format!(
-                        "there's no `{}` service:",
+                    let missing_prefix = format!(
+                        "there's no `{}` service",
                         std::any::type_name::<ExpressionLanguage>()
                     );
-                    if !format!("{error:#}").starts_with(&missing) {
+                    let rendered = format!("{error:#}");
+                    let Some(rest) = rendered.strip_prefix(&missing_prefix) else {
+                        return false;
+                    };
+                    if !rest.starts_with(':') && !rest.starts_with(", which ") {
                         return false;
                     }
                 }

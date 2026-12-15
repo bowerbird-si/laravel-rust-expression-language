@@ -136,7 +136,7 @@ impl<'a> Evaluation<'a> {
         charge(&mut self.remaining, 1, self.limits)?;
         match &self.node.arena[id] {
             Expr::Constant(value) => self.borrowed(value)?,
-            Expr::Name(name, guarded) => match self.variables.get(name) {
+            Expr::Name(name, guarded) => match self.variables.get(name.as_ref()) {
                 Some(value) => self.borrowed(value)?,
                 None if *guarded || coalesce => self.push(Cow::Owned(Value::Null)),
                 None => return Err(Error::runtime(format!("Variable \"{name}\" is not defined."))),

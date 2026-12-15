@@ -600,6 +600,8 @@ fn regex_anchors_follow_supported_pcre_semantics() {
     }
     for (pattern, reason) in [
         (r"/a$\n/", "non-terminal"),
+        (r"/(a$)\n/", "non-terminal"),
+        (r"/(a$|b)\n/", "non-terminal"),
         ("/a$ # comment\n b/x", "non-terminal"),
         ("/(?m)^foo$/", "scoped"),
         ("/(?x:foo$)/", "scoped"),
@@ -612,4 +614,37 @@ fn regex_anchors_follow_supported_pcre_semantics() {
             "{pattern}"
         );
     }
+}
+
+#[test]
+fn extremum_charges_for_selected_large_string_copy() {
+    let text = Value::from("x".repeat(16 * 1024));
+    let variables = Variables::from([("text".into(), text)]);
+    let el = language(Limits::default().with_max_eval_steps(9));
+    limited(el.evaluate("min(text, true)", &variables), LimitKind::EvalSteps);
+    limited(el.evaluate("max(text, false)", &variables), LimitKind::EvalSteps);
+}
+
+#[test]
+fn dump_preserves_explicit_inner_null_coalesce() {
+    let el = ExpressionLanguage::new();
+    let empty = Names::new();
+    let plain = el.parse("missing ?? 3", &empty, ParseFlags::NONE).unwrap();
+    let explicit = el
+        .parse("(missing ?? null) ?? 3", &empty, ParseFlags::NONE)
+        .unwrap();
+    assert_eq!(plain.dump(), "((missing ?? null) ?? (3))");
+    assert_eq!(explicit.dump(), "((((missing ?? null) ?? (null))) ?? (3))");
+}
+
+#[test]
+fn aliased_names_parse_and_evaluate_repeated_references() {
+    let el = ExpressionLanguage::new();
+    let mut names = Names::new();
+    let alias = "runtime_alias_".repeat(40);
+    names.alias(alias.clone(), "x");
+    let source = vec!["x"; 64].join(" + ");
+    let parsed = el.parse(&source, &names, ParseFlags::NONE).unwrap();
+    let variables = Variables::from([(alias, Value::Int(1))]);
+    assert_eq!(el.evaluate(&parsed, &variables).unwrap(), Value::Int(64));
 }

@@ -35,7 +35,7 @@ Every `ExpressionLanguage` enforces `Limits`. In Laravel for Rust, `ExpressionLa
 
 - `max_nesting_depth = 0` returns `Error::InvalidArgument` and fails application `boot()` in Laravel.
 - `max_cache_entries = 0` disables the local LRU. A configured external `ExpressionCache` still works.
-- `max_regex_dfa_size_bytes = 0` disables DFA caching. Matching falls back to the NFA.
+- `max_regex_dfa_size_bytes = 0` disables the lazy DFA cache; matching still runs within the compiled regex size limit.
 - A zero value for any other limit prohibits non-empty work or allocations of that kind.
 
 Variable metadata is checked before name cloning, sorting, or cache access. The count of name entries is bounded by `max_collection_len`. Their aggregate UTF-8 bytes, including both strings in an alias entry, are bounded by `max_expression_len`. The source has a separate `max_expression_len` bound. With `E = max_expression_len` and `C = max_collection_len`, each local entry retains at most `3 × (2E + 2C + 5)` bytes of percent-encoded key and `E` bytes of variable-name identity text, plus the parsed expression and collection overhead. Registered function names in the identity are shared within the language instance.

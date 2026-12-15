@@ -251,7 +251,13 @@ mod tests {
     #[test]
     fn count_accepts_numeric_string_modes() -> Result<(), Error> {
         let language = ExpressionLanguage::new();
-        for (source, expected) in [("count([1, [2]], '0')", 2), ("count([1, [2]], '1')", 3)] {
+        for (source, expected) in [
+            ("count([1, [2]], '0')", 2),
+            ("count([1, [2]], '1')", 3),
+            ("count([1, [2]], '01')", 3),
+            ("count([1, [2]], '1.0')", 3),
+            ("count([1, [2]], 1.0)", 3),
+        ] {
             assert_eq!(
                 language.evaluate(source, &Variables::new())?,
                 Value::Int(expected)
@@ -826,6 +832,7 @@ fn extremum_values<'a>(
             best = value;
         }
     }
+    check_value(best, limits, budget)?;
     Ok(best.clone())
 }
 
@@ -846,15 +853,17 @@ fn count(args: &[Value], limits: &Limits, budget: &mut usize) -> Result<Value, E
         ))
     })?;
     let recursive = match args.get(1) {
-        None | Some(Value::Int(0) | Value::Bool(false) | Value::Null) => false,
-        Some(Value::Int(1) | Value::Bool(true)) => true,
-        Some(Value::String(mode)) if mode == "0" => false,
-        Some(Value::String(mode)) if mode == "1" => true,
-        Some(_) => {
-            return Err(Error::InvalidArgument {
-                message: "count(): Argument #2 ($mode) must be either COUNT_NORMAL or COUNT_RECURSIVE".into(),
-            });
-        }
+        None | Some(Value::Null) => false,
+        Some(value) => match parse_count_mode(value) {
+            Some(0) => false,
+            Some(1) => true,
+            _ => {
+                return Err(Error::InvalidArgument {
+                    message: "count(): Argument #2 ($mode) must be either COUNT_NORMAL or COUNT_RECURSIVE"
+                        .into(),
+                });
+            }
+        },
     };
     let mut total = entries.len();
     if recursive {
@@ -870,4 +879,18 @@ fn count(args: &[Value], limits: &Limits, budget: &mut usize) -> Result<Value, E
         }
     }
     Ok(Value::Int(total as i64))
+}
+
+fn parse_count_mode(value: &Value) -> Option<i64> {
+    match value {
+        Value::Int(n) => Some(*n),
+        Value::Bool(b) => Some(i64::from(*b)),
+        Value::Float(f) if f.is_finite() && f.fract() == 0.0 => Some(*f as i64),
+        Value::String(s) => match crate::value::numeric_string(s)? {
+            Value::Int(n) => Some(n),
+            Value::Float(f) if f.is_finite() && f.fract() == 0.0 => Some(f as i64),
+            _ => None,
+        },
+        _ => None,
+    }
 }
