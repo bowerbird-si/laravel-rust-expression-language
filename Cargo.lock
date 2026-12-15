@@ -1678,7 +1678,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-expression-language"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laravel-rust",
  "laravel-rust-expression-language-core",
@@ -1689,7 +1689,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-expression-language-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "regex",
  "regex-syntax",

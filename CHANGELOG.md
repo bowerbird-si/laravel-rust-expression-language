@@ -6,6 +6,12 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Changed
+
+- Updated `parity.toml`, `README.md`, and `docs/migrating-from-php.md` divergence wording to describe only this package's behavior.
+
 ## [0.1.0] - 2026-12-15
 
 Requires `laravel-rust` 0.3 for `laravel-rust-expression-language`; `laravel-rust-expression-language-core` is framework-free.
