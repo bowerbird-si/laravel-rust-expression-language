@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex};
 use regex::Regex;
 
 use crate::operators::{charge, string_argument};
+use crate::parser::check_name_metadata;
+use crate::value::{check_value, drop_value, php_cmp_budgeted};
 use crate::{
     EnumValue, Error, LimitKind, Limits, Names, ParseFlags, ParsedExpression, Parser, Value, Variables,
 };
@@ -26,6 +28,10 @@ enum Evaluator {
     Min,
     Max,
     Count,
+    ConstantLookup {
+        provider: ConstantFunctionProvider,
+        enumerate: bool,
+    },
 }
 
 impl ExpressionFunction {
@@ -53,7 +59,19 @@ impl ExpressionFunction {
         budget: &mut usize,
     ) -> Result<Value, Error> {
         match &self.evaluator {
-            Evaluator::Callback(callback) => callback(variables, args),
+            Evaluator::Callback(callback) => {
+                let value = callback(variables, args)?;
+                if let Err(error) = check_value(&value, limits, budget) {
+                    drop_value(value);
+                    return Err(error);
+                }
+                Ok(value)
+            }
+            Evaluator::ConstantLookup { provider, enumerate } => {
+                let entry = provider.lookup_ref(args, *enumerate)?;
+                check_value(entry, limits, budget)?;
+                Ok(entry.clone())
+            }
             Evaluator::Min => extremum("min", Ordering::Less, args, limits, budget),
             Evaluator::Max => extremum("max", Ordering::Greater, args, limits, budget),
             Evaluator::Count => count(args, limits, budget),
@@ -70,8 +88,49 @@ pub trait ExpressionFunctionProvider {
 /// Symfony `ConstantFunctionProvider` backed by an explicit registry.
 #[derive(Clone, Debug)]
 pub struct ConstantFunctionProvider {
-    entries: Arc<BTreeMap<String, Value>>,
+    entries: Arc<ConstantEntries>,
     allowlist: Option<Regex>,
+}
+
+#[derive(Debug)]
+struct ConstantEntries(BTreeMap<String, Value>);
+
+impl Drop for ConstantEntries {
+    fn drop(&mut self) {
+        for value in std::mem::take(&mut self.0).into_values() {
+            drop_value(value);
+        }
+    }
+}
+
+fn validate_constant_name(raw: &str, allow_wildcard: bool) -> Result<&str, &'static str> {
+    let name = raw.strip_prefix('\\').unwrap_or(raw);
+    if name.bytes().any(|b| b < 0x20 || b == 0x7f) {
+        return Err("control characters are forbidden");
+    }
+    if !allow_wildcard && name.contains('*') {
+        return Err("wildcards are forbidden in constant names");
+    }
+    let valid_path = |path: &str| !path.contains(':') && path.split('\\').all(|part| !part.is_empty());
+    let valid = if let Some((scope, member)) = name.split_once("::") {
+        valid_path(scope)
+            && valid_path(member)
+            && !["self", "static", "parent"]
+                .iter()
+                .any(|word| word.eq_ignore_ascii_case(scope))
+    } else {
+        valid_path(name)
+    };
+    if !valid {
+        return Err("malformed constant name or scope");
+    }
+    Ok(name)
+}
+
+fn configured_constant_name(raw: &str, allow_wildcard: bool) -> Result<&str, Error> {
+    validate_constant_name(raw, allow_wildcard).map_err(|reason| Error::InvalidArgument {
+        message: format!("Invalid constant name {raw:?} ({reason})."),
+    })
 }
 
 impl ConstantFunctionProvider {
@@ -82,16 +141,25 @@ impl ConstantFunctionProvider {
         allowed: impl IntoIterator<Item = T>,
         entries: BTreeMap<String, Value>,
     ) -> Result<Self, Error> {
-        let entries: BTreeMap<_, _> = entries
-            .into_iter()
-            .map(|(key, value)| (key.strip_prefix('\\').unwrap_or(&key).to_owned(), value))
-            .collect();
+        let mut input = ConstantEntries(entries);
+        for key in input.0.keys() {
+            configured_constant_name(key, false)?;
+        }
+        let mut entries = ConstantEntries(BTreeMap::new());
+        while let Some((mut key, value)) = input.0.pop_first() {
+            if key.starts_with('\\') {
+                key.remove(0);
+            }
+            if let Some(previous) = entries.0.insert(key, value) {
+                drop_value(previous);
+            }
+        }
         let mut patterns = Vec::new();
         for constant in allowed {
             let constant = constant.into();
-            let name = constant.trim_start_matches('\\');
+            let name = configured_constant_name(&constant, true)?;
             if !name.contains([':', '*'])
-                && entries.keys().any(|key| {
+                && entries.0.keys().any(|key| {
                     key.split_once("::")
                         .is_some_and(|(class, _)| class.eq_ignore_ascii_case(name))
                 })
@@ -126,7 +194,7 @@ impl ConstantFunctionProvider {
         format!("{}::{}", case.class(), case.name())
     }
 
-    fn lookup(&self, args: &[Value], enumerate: bool) -> Result<Value, Error> {
+    fn lookup_ref(&self, args: &[Value], enumerate: bool) -> Result<&Value, Error> {
         let function = if enumerate { "enum" } else { "constant" };
         let [value, ..] = args else {
             return Err(Error::type_error(format!(
@@ -134,27 +202,22 @@ impl ConstantFunctionProvider {
             )));
         };
         let value = string_argument(value, function)?;
-        let name = value.strip_prefix('\\').unwrap_or(&value);
-        let scope = name.split_once("::").map(|(class, _)| class);
-        if name.starts_with('\\')
-            || name.ends_with(['\\', '\n', '\r'])
-            || name.contains('\0')
-            || scope.is_some_and(|scope| {
-                ["self", "static", "parent"]
-                    .iter()
-                    .any(|s| s.eq_ignore_ascii_case(scope))
-            })
-            || !self
-                .allowlist
-                .as_ref()
-                .is_some_and(|patterns| patterns.is_match(name))
-        {
+        let denied = || {
             let kind = if enumerate { "Enum case" } else { "Constant" };
-            return Err(Error::runtime(format!("{kind} \"{value}\" is not allowed.")));
+            Error::runtime(format!("{kind} \"{value}\" is not allowed."))
+        };
+        let name = validate_constant_name(&value, false).map_err(|_| denied())?;
+        if !self
+            .allowlist
+            .as_ref()
+            .is_some_and(|patterns| patterns.is_match(name))
+        {
+            return Err(denied());
         }
 
         let entry = self
             .entries
+            .0
             .get(name)
             .ok_or_else(|| Error::runtime(format!("Undefined constant \"{value}\"")))?;
         if enumerate && !matches!(entry, Value::Enum(_)) {
@@ -162,24 +225,40 @@ impl ConstantFunctionProvider {
                 "The string \"{value}\" is not the name of a valid enum case."
             )));
         }
-        Ok(entry.clone())
+        Ok(entry)
     }
 }
 
 impl ExpressionFunctionProvider for ConstantFunctionProvider {
     fn functions(&self) -> Vec<ExpressionFunction> {
-        let constants = self.clone();
-        let cases = self.clone();
-        vec![
-            ExpressionFunction::new("constant", move |_, args| constants.lookup(args, false)),
-            ExpressionFunction::new("enum", move |_, args| cases.lookup(args, true)),
-        ]
+        [("constant", false), ("enum", true)]
+            .into_iter()
+            .map(|(name, enumerate)| ExpressionFunction {
+                name: name.into(),
+                evaluator: Evaluator::ConstantLookup {
+                    provider: self.clone(),
+                    enumerate,
+                },
+            })
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn count_accepts_numeric_string_modes() -> Result<(), Error> {
+        let language = ExpressionLanguage::new();
+        for (source, expected) in [("count([1, [2]], '0')", 2), ("count([1, [2]], '1')", 3)] {
+            assert_eq!(
+                language.evaluate(source, &Variables::new())?,
+                Value::Int(expected)
+            );
+        }
+        Ok(())
+    }
 
     #[test]
     fn constant_wildcard_matches_an_empty_suffix() -> Result<(), Error> {
@@ -499,6 +578,7 @@ impl ExpressionLanguage {
         match input.into() {
             ExpressionInput::Parsed(parsed) => {
                 self.check_parsed(parsed)?;
+                names.check_metadata(&self.limits)?;
                 Ok(parsed.clone())
             }
             ExpressionInput::Source(source) => self.parse_source(source, names, flags),
@@ -514,7 +594,10 @@ impl ExpressionLanguage {
     ) -> Result<(), Error> {
         self.started.store(true, std::sync::atomic::Ordering::Relaxed);
         match input.into() {
-            ExpressionInput::Parsed(parsed) => self.check_parsed(parsed),
+            ExpressionInput::Parsed(parsed) => {
+                self.check_parsed(parsed)?;
+                names.check_metadata(&self.limits)
+            }
             ExpressionInput::Source(source) => self.parser().lint(source, names, flags),
         }
     }
@@ -529,16 +612,33 @@ impl ExpressionLanguage {
         let parsed;
         let expression = match input.into() {
             ExpressionInput::Source(source) => {
+                self.check_source(source)?;
+                self.check_variables(variables)?;
                 let names = variables.keys().cloned().collect();
                 parsed = self.parse_source(source, &names, ParseFlags::NONE)?;
                 &parsed
             }
             ExpressionInput::Parsed(parsed) => {
                 self.check_parsed(parsed)?;
+                self.check_variables(variables)?;
                 parsed
             }
         };
         crate::eval::evaluate(expression.nodes(), variables, &self.functions, &self.limits)
+    }
+
+    fn check_source(&self, source: &str) -> Result<(), Error> {
+        if source.len() > self.limits.max_expression_len {
+            return Err(Error::limit(
+                LimitKind::ExpressionLength,
+                self.limits.max_expression_len,
+            ));
+        }
+        Ok(())
+    }
+
+    fn check_variables(&self, variables: &Variables) -> Result<(), Error> {
+        check_name_metadata(variables.len(), variables.keys().map(String::len), &self.limits)
     }
 
     fn parser(&self) -> Parser {
@@ -551,12 +651,8 @@ impl ExpressionLanguage {
         names: &Names,
         flags: ParseFlags,
     ) -> Result<ParsedExpression, Error> {
-        if source.len() > self.limits.max_expression_len {
-            return Err(Error::limit(
-                LimitKind::ExpressionLength,
-                self.limits.max_expression_len,
-            ));
-        }
+        self.check_source(source)?;
+        names.check_metadata(&self.limits)?;
         if self.limits.max_cache_entries == 0 && self.external.is_none() {
             return self.parser().parse(source, names, flags);
         }
@@ -629,10 +725,37 @@ impl ExpressionLanguage {
 }
 
 fn php_name_order(a: &str, b: &str) -> Ordering {
-    match (crate::value::numeric_string(a), crate::value::numeric_string(b)) {
-        (Some(a), Some(b)) => a.php_cmp(&b).unwrap_or(Ordering::Equal),
-        _ => a.cmp(b),
+    use crate::value::numeric_string;
+    use Value::{Float, Int};
+
+    let numeric = match (numeric_string(a), numeric_string(b)) {
+        (Some(Int(a)), Some(Int(b))) => a.cmp(&b),
+        (Some(Float(a)), Some(Float(b))) => a
+            .partial_cmp(&b)
+            .unwrap_or_else(|| unreachable!("numeric strings exclude NaN")),
+        (Some(Int(a)), Some(Float(b))) => integer_float_order(a, b),
+        (Some(Float(a)), Some(Int(b))) => integer_float_order(b, a).reverse(),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        _ => Ordering::Equal,
+    };
+    numeric.then_with(|| a.cmp(b))
+}
+
+fn integer_float_order(integer: i64, float: f64) -> Ordering {
+    if float >= -(i64::MIN as f64) {
+        return Ordering::Less;
     }
+    if float < i64::MIN as f64 {
+        return Ordering::Greater;
+    }
+    // Within i64 range, truncating the float preserves every integer bit. Fractional
+    // floats are small enough that the truncated integer also round-trips exactly.
+    integer.cmp(&(float as i64)).then_with(|| {
+        0.0_f64
+            .partial_cmp(&float.fract())
+            .unwrap_or_else(|| unreachable!("finite float"))
+    })
 }
 
 fn cache_key(source: &str, names: &[(Option<String>, String)], flags: ParseFlags) -> String {
@@ -699,7 +822,7 @@ fn extremum_values<'a>(
 ) -> Result<Value, Error> {
     for value in others {
         charge(budget, 1, limits)?;
-        if value.php_cmp(best) == Some(direction) {
+        if php_cmp_budgeted(value, best, limits, budget)? == Some(direction) {
             best = value;
         }
     }
@@ -725,6 +848,8 @@ fn count(args: &[Value], limits: &Limits, budget: &mut usize) -> Result<Value, E
     let recursive = match args.get(1) {
         None | Some(Value::Int(0) | Value::Bool(false) | Value::Null) => false,
         Some(Value::Int(1) | Value::Bool(true)) => true,
+        Some(Value::String(mode)) if mode == "0" => false,
+        Some(Value::String(mode)) if mode == "1" => true,
         Some(_) => {
             return Err(Error::InvalidArgument {
                 message: "count(): Argument #2 ($mode) must be either COUNT_NORMAL or COUNT_RECURSIVE".into(),

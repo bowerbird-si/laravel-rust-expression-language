@@ -393,7 +393,22 @@ fn parser_and_linter_match_php_fixtures() {
         match case.text(&case.input["fn"]) {
             "parse_dump" => {
                 if let Some(parsed) = case.assert_result(language.parse(expression, &names, flags)) {
-                    assert_eq!(parsed.dump(), case.text(&case.expected["dump"]), "{}", case.id);
+                    let dump = parsed.dump();
+                    assert_eq!(dump, case.text(&case.expected["dump"]), "{}", case.id);
+                    if !dump.contains("INF") {
+                        // Symfony dumps aliases using their runtime names. Keep the fixture's
+                        // original parse above, and allow those names in the round-trip context.
+                        let mut round_trip_names = names.clone();
+                        if let Some(aliases) = case.input["names"].as_object() {
+                            for runtime_name in aliases.keys() {
+                                round_trip_names.allow(runtime_name.as_str());
+                            }
+                        }
+                        let original = case.require(language.parse(expression, &round_trip_names, flags));
+                        let reparsed = case.require(language.parse(&dump, &round_trip_names, flags));
+                        assert_eq!(original.dump(), dump, "{}: round-trip context", case.id);
+                        assert_eq!(reparsed.dump(), dump, "{}: round trip", case.id);
+                    }
                 }
             }
             "lint" => {

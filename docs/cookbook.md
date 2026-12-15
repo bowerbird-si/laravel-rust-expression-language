@@ -53,7 +53,12 @@ use serde_json::{Map, json};
 
 pub async fn validate_rule_submission(expression: &str) -> laravel::Result<bool> {
     let pct = ExpressionFunction::new("pct", |_, args| match args {
-        [Value::Int(amount), Value::Int(rate)] => Ok(Value::Int((amount * rate) / 100)),
+        [Value::Int(amount), Value::Int(rate)] => amount
+            .checked_mul(*rate)
+            .map(|product| Value::Int(product / 100))
+            .ok_or_else(|| Error::Runtime {
+                message: "pct() multiplication overflow".into(),
+            }),
         _ => Err(Error::Type {
             message: "pct() expects two integers".into(),
         }),

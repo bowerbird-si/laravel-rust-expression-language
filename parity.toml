@@ -227,8 +227,22 @@ tests = [
 ]
 
 [[ability]]
+id = "lexer.token_stream_api"
+upstream = "Token::test() and mutable TokenStream::next()/expect() cursor stepping"
+status = "diverged"
+core = false
+reason = "Rust exposes immutable Token slices (TokenStream::tokens(), is_eof(), expression()) and keeps mutable stepping internal to the parser."
+
+[[ability]]
+id = "parser.ast_node_api"
+upstream = "Public mutable Node subclasses, Node::$nodes/$attributes, and direct AST construction"
+status = "diverged"
+core = false
+reason = "Rust keeps the arena-backed AST opaque to guarantee nesting depth invariants and iterative stack-safe destruction, exposing ParsedExpression::nodes() and Node::dump()."
+
+[[ability]]
 id = "parser.ast_dump"
-upstream = "Node::dump() renders a canonical expression string that round-trips cleanly"
+upstream = "Node::dump() renders a canonical expression string that round-trips for finite literals"
 status = "covered"
 core = false
 tests = [

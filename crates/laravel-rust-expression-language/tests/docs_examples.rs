@@ -120,7 +120,12 @@ fn docs_cookbook_rollout_enabled() {
 #[tokio::test]
 async fn docs_cookbook_validate_rule_submission() {
     let pct = ExpressionFunction::new("pct", |_, args| match args {
-        [Value::Int(amount), Value::Int(rate)] => Ok(Value::Int((amount * rate) / 100)),
+        [Value::Int(amount), Value::Int(rate)] => amount
+            .checked_mul(*rate)
+            .map(|product| Value::Int(product / 100))
+            .ok_or_else(|| Error::Runtime {
+                message: "pct() multiplication overflow".into(),
+            }),
         _ => Err(Error::Type {
             message: "pct() expects two integers".into(),
         }),
@@ -132,6 +137,17 @@ async fn docs_cookbook_validate_rule_submission() {
         })
         .create();
     app.boot().await.unwrap();
+
+    let language = app.resolve::<ExpressionLanguage>().await;
+    let variables = Variables::from([("amount".into(), Value::Int(i64::MAX))]);
+    assert_eq!(
+        language.evaluate("pct(200, 10)", &variables).unwrap(),
+        Value::Int(20)
+    );
+    assert!(matches!(
+        language.evaluate("pct(amount, 10)", &variables),
+        Err(Error::Runtime { message }) if message == "pct() multiplication overflow"
+    ));
 
     let passes = app
         .scope(async || {

@@ -72,7 +72,18 @@ impl Node {
                     work.extend([Text(")"), Child(*right), Text(" "), Text(op), Text(" "), Child(*left), Text("(")]);
                 }
                 Expr::Coalesce(left, right) => {
-                    work.extend([Text("))"), Child(*right), Text(") ?? ("), Child(*left), Text("((")]);
+                    // A guarded name already dumps as "name ?? null". Re-parsing
+                    // that text creates an explicit coalesce with the same guard.
+                    let left = match self.arena[*left] {
+                        Expr::Coalesce(name, fallback)
+                            if matches!(self.arena[name], Expr::Name(_, true))
+                                && matches!(self.arena[fallback], Expr::Constant(Value::Null)) =>
+                        {
+                            name
+                        }
+                        _ => *left,
+                    };
+                    work.extend([Text("))"), Child(*right), Text(") ?? ("), Child(left), Text("((")]);
                 }
                 Expr::Conditional(condition, yes, no) => {
                     work.extend([Text(")"), Child(*no)]);

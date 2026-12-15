@@ -9,8 +9,9 @@ use crate::{ExpressionLanguage, Names, ParseFlags};
 
 /// Validates a string using Symfony's `ExpressionLanguage::lint()`.
 ///
-/// The rule uses the application's [`ExpressionLanguage`] if available and a default
-/// language otherwise. Pair it with `required` for a mandatory field.
+/// The rule uses the application's [`ExpressionLanguage`] when registered. If resolving
+/// that service fails, validation rejects the expression. Without a registration it uses
+/// the default language. Pair it with `required` for a mandatory field.
 ///
 /// ```
 /// use laravel::validation::{Rule, Rules};
@@ -62,10 +63,19 @@ impl ExpressionRule {
         if let Some(language) = &self.language {
             return language.lint(expression, &self.names, self.flags).is_ok();
         }
-        if Context::current().is_some()
-            && let Ok(language) = laravel::resolve::<ExpressionLanguage>().await
-        {
-            return language.lint(expression, &self.names, self.flags).is_ok();
+        if Context::current().is_some() {
+            match laravel::resolve::<ExpressionLanguage>().await {
+                Ok(language) => return language.lint(expression, &self.names, self.flags).is_ok(),
+                Err(error) => {
+                    let missing = format!(
+                        "there's no `{}` service:",
+                        std::any::type_name::<ExpressionLanguage>()
+                    );
+                    if !format!("{error:#}").starts_with(&missing) {
+                        return false;
+                    }
+                }
+            }
         }
         ExpressionLanguage::new()
             .lint(expression, &self.names, self.flags)

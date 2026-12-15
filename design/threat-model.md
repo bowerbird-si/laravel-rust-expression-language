@@ -6,7 +6,7 @@ Applications often evaluate expressions supplied by configuration files, rule bu
 definitions, or semi-trusted/untrusted end users.
 
 - **Untrusted inputs:** expression source strings, dynamic regex patterns passed to `matches`,
-  and runtime variable values supplied to `evaluate()`.
+  variable names and aliases, and runtime variable values supplied to `evaluate()`.
 - **Trusted inputs:** the application's registered [`ExpressionFunction`] callbacks,
   [`ObjectAccessor`] implementations, [`ConstantFunctionProvider`] allowlists, and [`Limits`]
   configuration.
@@ -22,7 +22,12 @@ definitions, or semi-trusted/untrusted end users.
      a `ConstantFunctionProvider` backed by an explicit map of named values and allowlist patterns.
      `self::`, `static::`, and `parent::` are always denied regardless of wildcard patterns.
    - Property reads (`a.b`) and method calls (`a.b()`) operate exclusively through the caller's
-     explicit `ObjectAccessor` implementation. No arbitrary Rust fields or methods can be invoked.
+     explicit `ObjectAccessor` implementation. The evaluator validates borrowed properties and
+     constant registry entries before cloning them. `SimpleObject` and the constant registry drop
+     stored lists and maps iteratively. Custom accessors can opt into checked-before-clone reads
+     with `get_property_ref()`.
+   - `ExpressionRule` rejects validation if resolving a registered `ExpressionLanguage` fails.
+     It uses the default language when no service is registered or no application context is active.
 
 2. **Bounded CPU and memory (DoS resistance)**
    - **Input size:** `Limits::max_expression_len` (default 64 KiB) and `Limits::max_tokens` (default
@@ -31,14 +36,22 @@ definitions, or semi-trusted/untrusted end users.
      both parser recursion and linear AST chain depth (`1+1+...`, `a.b.c...`). AST deallocation
      handles deep trees iteratively to prevent stack overflow on `Drop`.
    - **Evaluation step budget:** `Limits::max_eval_steps` (default 10,000) bounds total AST node
-     evaluations and inner collection/range iterations per `evaluate()` call.
+     evaluations and inner collection/range iterations per `evaluate()` call. Equality, ordering,
+     membership and `min()`/`max()` use iterative comparison. Comparing values and entries,
+     building and consulting key indexes, and parsing numeric strings consume the same budget.
    - **Allocation bounds:**
      - `Limits::max_range_len` (default 10,000) prevents memory exhaustion via `1..1000000000`.
      - `Limits::max_string_len` (default 1 MiB) prevents quadratic/exponential string concatenation
        bombs (`s ~ s ~ s ...`).
      - `Limits::max_collection_len` (default 10,000) bounds array and hash literal sizes.
-   - **Cache bounds:** in-memory parsed-expression caching uses a bounded LRU cache
-     (`Limits::max_cache_entries`, default 1,024) so unique expressions cannot exhaust memory.
+   - **Name metadata and cache bounds:** source length is checked before inspecting variable names.
+     With `E = max_expression_len` and `C = max_collection_len`, at most `C` name entries and `E`
+     aggregate UTF-8 bytes of name text are accepted. Each alias contributes both its runtime
+     and source name bytes. The local LRU retains at most `max_cache_entries` entries (default
+     1,024). Each encoded cache key is at most `3 × (2E + 2C + 5)` bytes, allowing `E` each
+     for source and name text, up to `2C` separators, up to five source/flag delimiter and flag
+     bytes, and percent encoding. The cache identity retains at most `E` bytes of variable-name
+     text and `C` name entries. It shares the registered function names for the language.
 
 3. **ReDoS resistance (`matches` operator)**
    - Regular expressions execute on Rust's linear-time `regex` crate (finite automaton engine),

@@ -203,3 +203,25 @@ async fn rule_falls_back_to_built_ins_inside_an_app_without_the_provider() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn rule_rejects_an_expression_when_the_registered_factory_fails() -> laravel::Result<()> {
+    let app = Application::configure()
+        .replace_env(Env::default())
+        .with_services(|services| {
+            services.singleton(|_| async {
+                Err::<ExpressionLanguage, _>(laravel::abort_with(500, "broken factory"))
+            });
+        })
+        .create();
+    app.boot().await?;
+    app.scope(async || {
+        assert_invalid(
+            rules(ExpressionRule::new())
+                .validate(&input(json!("1 + 1")))
+                .await,
+        );
+    })
+    .await;
+    Ok(())
+}

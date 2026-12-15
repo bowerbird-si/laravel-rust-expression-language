@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use crate::ast::{Access, Expr, Id};
 use crate::language::FunctionTable;
 use crate::operators::{binary, charge, unary};
-use crate::value::{OrderedMap, missing_method};
+use crate::value::{OrderedMap, check_value, drop_value, missing_method};
 use crate::{Error, LimitKind, Limits, Node, Value, Variables};
 
 pub(crate) fn evaluate(
@@ -66,7 +66,7 @@ impl<'a> Evaluation<'a> {
             match task {
                 Task::Read(id, coalesce) => self.read(id, coalesce)?,
                 Task::Unary(op) => {
-                    let result = unary(op, &self.value())?;
+                    let result = unary(op, &self.value(), self.limits)?;
                     self.checked_value(result)?;
                 }
                 Task::BinaryLeft(op, right) => self.binary_left(op, right),
@@ -113,7 +113,7 @@ impl<'a> Evaluation<'a> {
                 Task::Function(function, len) => {
                     let args = self.args(len);
                     let value = function.invoke(self.variables, &args, self.limits, &mut self.remaining)?;
-                    self.checked_value(value)?;
+                    self.push(Cow::Owned(value));
                 }
                 Task::Receiver(base, access, safe, coalesce) => {
                     self.receiver(base, access, safe, coalesce)?
@@ -212,10 +212,18 @@ impl<'a> Evaluation<'a> {
         match access {
             Access::Property(name) => {
                 let property = match value.as_ref() {
-                    Value::Object(object) => match coalesce {
-                        true if !object.has_property(name)? => None,
-                        _ => object.get_property(name)?,
-                    },
+                    Value::Object(object) => {
+                        if let Some(property) = object.get_property_ref(name) {
+                            self.check(property)?;
+                            self.push(Cow::Owned(property.clone()));
+                            return Ok(());
+                        }
+                        if coalesce && !object.has_property(name)? {
+                            None
+                        } else {
+                            object.get_property(name)?
+                        }
+                    }
                     Value::Enum(case) => case.property(name),
                     _ if coalesce => None,
                     _ => {
@@ -356,17 +364,8 @@ impl<'a> Evaluation<'a> {
     }
 
     fn checked_value(&mut self, value: Value) -> Result<(), Error> {
-        let check = self.check(&value);
-        if let Err(error) = check {
-            // Callback values may be arbitrarily deep. Drain their arrays without recursive drops.
-            let mut work = vec![value];
-            while let Some(value) = work.pop() {
-                match value {
-                    Value::List(values) => work.extend(values),
-                    Value::Map(values) => work.extend(values.into_iter().map(|(_, value)| value)),
-                    _ => {}
-                }
-            }
+        if let Err(error) = self.check(&value) {
+            drop_value(value);
             return Err(error);
         }
         self.push(Cow::Owned(value));
@@ -374,42 +373,7 @@ impl<'a> Evaluation<'a> {
     }
 
     fn check(&mut self, value: &Value) -> Result<(), Error> {
-        // Value's public vectors and derived Clone use Rust's stack. Bound their depth even when
-        // callers configure the heap-backed parser to accept deeper expressions.
-        let max_depth = self.limits.max_nesting_depth.min(256);
-        let mut work = vec![(value, 1)];
-        while let Some((value, depth)) = work.pop() {
-            if depth > max_depth {
-                return Err(Error::limit(LimitKind::NestingDepth, max_depth));
-            }
-            match value {
-                Value::List(items) => {
-                    self.collection_limit(items.len())?;
-                    charge(&mut self.remaining, items.len(), self.limits)?;
-                    work.extend(items.iter().map(|item| (item, depth + 1)));
-                }
-                Value::Map(items) => {
-                    self.collection_limit(items.len())?;
-                    charge(&mut self.remaining, items.len(), self.limits)?;
-                    for (key, item) in items {
-                        if let crate::MapKey::String(key) = key {
-                            self.check_string(key.len())?;
-                        }
-                        work.push((item, depth + 1));
-                    }
-                }
-                Value::String(text) => self.check_string(text.len())?,
-                Value::Enum(case) => {
-                    self.check_string(case.class().len())?;
-                    self.check_string(case.name().len())?;
-                    if let Some(crate::MapKey::String(text)) = case.value() {
-                        self.check_string(text.len())?;
-                    }
-                }
-                _ => {}
-            }
-        }
-        Ok(())
+        check_value(value, self.limits, &mut self.remaining)
     }
 
     fn collection_limit(&self, len: usize) -> Result<(), Error> {
@@ -420,14 +384,5 @@ impl<'a> Evaluation<'a> {
             ));
         }
         Ok(())
-    }
-
-    fn check_string(&mut self, len: usize) -> Result<(), Error> {
-        if len > self.limits.max_string_len {
-            return Err(Error::limit(LimitKind::StringLength, self.limits.max_string_len));
-        }
-        // Meter bulk string work as well as AST visits. Repeated reads of one large string
-        // can otherwise produce a collection with thousands of owned copies.
-        charge(&mut self.remaining, len / 4096, self.limits)
     }
 }

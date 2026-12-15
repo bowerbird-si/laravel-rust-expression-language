@@ -33,7 +33,12 @@ Every `ExpressionLanguage` enforces `Limits`. In Laravel for Rust, `ExpressionLa
 | `max_regex_subject_bytes` | `EXPRESSION_LANGUAGE_MAX_REGEX_SUBJECT_BYTES` | `65_536` | Scanning very large subjects |
 | `max_cache_entries` | `EXPRESSION_LANGUAGE_MAX_CACHE_ENTRIES` | `1_024` | Unbounded parsed-expression cache growth |
 
-Setting `max_nesting_depth` to `0` returns `Error::InvalidArgument` (and fails application `boot()` in Laravel). Any other limit set to `0` disables the corresponding budget (for example, `max_cache_entries = 0` disables the in-memory cache).
+- `max_nesting_depth = 0` returns `Error::InvalidArgument` and fails application `boot()` in Laravel.
+- `max_cache_entries = 0` disables the local LRU. A configured external `ExpressionCache` still works.
+- `max_regex_dfa_size_bytes = 0` disables DFA caching. Matching falls back to the NFA.
+- A zero value for any other limit prohibits non-empty work or allocations of that kind.
+
+Variable metadata is checked before name cloning, sorting, or cache access. The count of name entries is bounded by `max_collection_len`. Their aggregate UTF-8 bytes, including both strings in an alias entry, are bounded by `max_expression_len`. The source has a separate `max_expression_len` bound. With `E = max_expression_len` and `C = max_collection_len`, each local entry retains at most `3 × (2E + 2C + 5)` bytes of percent-encoded key and `E` bytes of variable-name identity text, plus the parsed expression and collection overhead. Registered function names in the identity are shared within the language instance.
 
 ## ReDoS protection
 

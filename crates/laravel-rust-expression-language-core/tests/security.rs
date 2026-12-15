@@ -211,6 +211,9 @@ fn objects_only_expose_registered_members() {
     let values = Variables::from([("obj".into(), object)]);
     let el = ExpressionLanguage::new();
     assert_eq!(el.evaluate("obj.visible", &values).unwrap(), Value::Int(7));
+    assert_eq!(el.evaluate("obj.missing", &values).unwrap(), Value::Null);
+    assert_eq!(el.evaluate("[1][2]", &values).unwrap(), Value::Null);
+    assert_eq!(el.evaluate("{a: 1}['b']", &values).unwrap(), Value::Null);
     assert_eq!(el.evaluate("obj.methods ?? 4", &values).unwrap(), Value::Int(4));
     assert!(matches!(
         el.evaluate("obj.missing(obj.observe())", &values),
@@ -224,9 +227,6 @@ fn constant_provider_does_not_resolve_scope_names_or_outside_registry() {
     let registry = BTreeMap::from_iter([
         ("Roles::PUBLIC".into(), Value::from("ok")),
         ("Roles::PRIVATE".into(), Value::from("secret")),
-        ("SELF::PUBLIC".into(), Value::from("secret")),
-        ("StaTiC::PUBLIC".into(), Value::from("secret")),
-        ("Parent::PUBLIC".into(), Value::from("secret")),
     ]);
     let provider = ConstantFunctionProvider::new(["*::PUBLIC"], registry.clone()).unwrap();
     assert!(matches!(
@@ -346,6 +346,270 @@ fn nullsafe_marker_stays_in_its_own_access_chain() {
         assert!(
             matches!(el.evaluate(source, &variables), Err(Error::Runtime { .. })),
             "{source}"
+        );
+    }
+}
+
+#[test]
+fn stored_values_are_checked_before_clone_and_drop_on_a_small_stack() {
+    fn deep() -> Value {
+        (0..20_000).fold(Value::Null, |value, depth| {
+            if depth % 2 == 0 {
+                Value::List(vec![value])
+            } else {
+                Value::Map(vec![(0.into(), value)])
+            }
+        })
+    }
+
+    let provider = ConstantFunctionProvider::new(
+        ["DEEP", "OK"],
+        BTreeMap::from([("DEEP".into(), deep()), ("OK".into(), Value::Int(1))]),
+    )
+    .unwrap();
+    std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(move || {
+            let limits = Limits::default().with_max_nesting_depth(8);
+            let el = ExpressionLanguage::builder()
+                .limits(limits)
+                .provider(&provider)
+                .build()
+                .unwrap();
+            let variables = Variables::from([(
+                "obj".into(),
+                SimpleObject::new("Example")
+                    .property("deep", deep())
+                    .property("replaced", deep())
+                    .property("replaced", 1)
+                    .build(),
+            )]);
+            for expression in ["obj.deep", "obj.deep ?? 1", "constant('DEEP')"] {
+                limited(el.evaluate(expression, &variables), LimitKind::NestingDepth);
+            }
+            for expression in ["obj.replaced", "constant('OK')"] {
+                assert_eq!(el.evaluate(expression, &variables).unwrap(), Value::Int(1));
+            }
+            assert!(matches!(
+                ConstantFunctionProvider::new(["*"], BTreeMap::from([("bad\nkey".into(), deep())])),
+                Err(Error::InvalidArgument { .. })
+            ));
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+#[test]
+fn variable_name_metadata_is_bounded_before_cache_access() {
+    let cache = Arc::new(LruExpressionCache::new(4));
+    let el = ExpressionLanguage::builder()
+        .limits(
+            Limits::default()
+                .with_max_expression_len(8)
+                .with_max_collection_len(2),
+        )
+        .cache(cache.clone())
+        .build()
+        .unwrap();
+    let many = ["x", "y", "z"];
+    let variables = many.into_iter().map(|name| (name.into(), Value::Null)).collect();
+    limited(el.evaluate("1", &variables), LimitKind::CollectionLength);
+    limited(el.evaluate("123456789", &variables), LimitKind::ExpressionLength);
+    let variables = Variables::from([("é".repeat(4096), Value::Null)]);
+    limited(el.evaluate("1", &variables), LimitKind::ExpressionLength);
+    let names = many.into_iter().collect();
+    limited(
+        el.parse("1", &names, ParseFlags::NONE),
+        LimitKind::CollectionLength,
+    );
+    limited(
+        el.lint("1", &names, ParseFlags::NONE),
+        LimitKind::CollectionLength,
+    );
+
+    let mut names = Names::new();
+    names.alias("ééé", "abc");
+    limited(
+        el.parse("1", &names, ParseFlags::NONE),
+        LimitKind::ExpressionLength,
+    );
+    limited(
+        el.lint("1", &names, ParseFlags::NONE),
+        LimitKind::ExpressionLength,
+    );
+    assert!(cache.is_empty());
+    assert_eq!(el.evaluate("1", &Variables::new()).unwrap(), Value::Int(1));
+    assert_eq!(cache.len(), 1);
+}
+
+#[test]
+fn cache_orders_integer_and_float_names_exactly_at_the_precision_boundary() {
+    let cache = Arc::new(LruExpressionCache::new(4));
+    let el = ExpressionLanguage::builder()
+        .limits(Limits::default().with_max_cache_entries(0))
+        .cache(cache.clone())
+        .build()
+        .unwrap();
+    let names = [
+        "9007199254740993",
+        "9007199254740994.0",
+        "9007199254740992.0",
+        "9007199254740992",
+        "-9007199254740993",
+        "-9007199254740992.0",
+        "-9007199254740992",
+    ];
+    let sorted_key = concat!(
+        "1%2F%2F-9007199254740993%7C-9007199254740992%7C-9007199254740992.0",
+        "%7C9007199254740992%7C9007199254740992.0%7C9007199254740993%7C9007199254740994.0",
+    );
+    for entries in [names.into_iter().collect(), names.into_iter().rev().collect()] {
+        el.parse("1", &entries, ParseFlags::NONE).unwrap();
+    }
+    assert!(cache.get(sorted_key).is_some());
+    assert_eq!(cache.len(), 1);
+}
+
+#[test]
+fn comparisons_charge_steps_after_operand_validation() {
+    let array = Value::List(vec![Value::Int(1); 8]);
+    let variables = Variables::from([
+        ("a".into(), array.clone()),
+        ("b".into(), array.clone()),
+        ("haystack".into(), Value::List(vec![array])),
+    ]);
+    let el = language(Limits::default().with_max_eval_steps(20));
+    for control in ["a and b", "a and haystack"] {
+        assert_eq!(el.evaluate(control, &variables).unwrap(), Value::Bool(true));
+    }
+    for expression in [
+        "a == b",
+        "a != b",
+        "a === b",
+        "a !== b",
+        "a < b",
+        "a <= b",
+        "a > b",
+        "a >= b",
+        "a in haystack",
+        "a not in haystack",
+        "min(a, b)",
+        "max(a, b)",
+    ] {
+        limited(el.evaluate(expression, &variables), LimitKind::EvalSteps);
+    }
+    let el = language(Limits::default().with_max_eval_steps(3));
+    let strings = Variables::from([("a".into(), Value::from("12")), ("b".into(), Value::from("12.0"))]);
+    limited(el.evaluate("a == b", &strings), LimitKind::EvalSteps);
+    let el = language(Limits::default().with_max_eval_steps(4));
+    limited(el.evaluate("a == b", &strings), LimitKind::EvalSteps);
+}
+
+#[test]
+fn bitwise_strings_limit_utf8_expansion() {
+    let variables = Variables::from([
+        ("a".into(), Value::from("AAA")),
+        ("b".into(), Value::from("é")),
+        ("c".into(), Value::from("ê")),
+        ("d".into(), Value::from("Aé")),
+    ]);
+    let el = language(Limits::default().with_max_string_len(3));
+    for expression in ["~a", "a | b", "a ^ b", "b & d"] {
+        limited(el.evaluate(expression, &variables), LimitKind::StringLength);
+    }
+    let el = language(Limits::default().with_max_string_len(9));
+    assert_eq!(el.evaluate("~a", &variables).unwrap(), Value::from("���"));
+    assert_eq!(el.evaluate("b & c", &variables).unwrap(), Value::from("è"));
+}
+
+#[test]
+fn constant_provider_rejects_malformed_names_at_construction_and_lookup() {
+    let provider = ConstantFunctionProvider::new(["*", "*::*"], BTreeMap::new()).unwrap();
+    let el = ExpressionLanguage::builder().provider(&provider).build().unwrap();
+    for name in [
+        "",
+        "Thing::CA\tSE",
+        "Thing::CA\nSE",
+        "Thing::CA\rSE",
+        "Thing::CA\0SE",
+        "Thing::CA\x7fSE",
+        r"Foo\\Bar::Case",
+        r"\::Case",
+        r"Foo\::Case",
+        r"\\Foo::Case",
+        "::Case",
+        "Foo::",
+        "Foo::Bar::Case",
+        "SELF::PUBLIC",
+        "StaTiC::PUBLIC",
+        r"\Parent::PUBLIC",
+    ] {
+        assert!(
+            matches!(
+                ConstantFunctionProvider::new([name], BTreeMap::new()),
+                Err(Error::InvalidArgument { .. })
+            ),
+            "{name:?}"
+        );
+        assert!(
+            matches!(
+                ConstantFunctionProvider::new(["*::*"], BTreeMap::from([(name.into(), Value::Null)])),
+                Err(Error::InvalidArgument { .. })
+            ),
+            "{name:?}"
+        );
+        let variables = Variables::from([("name".into(), Value::from(name))]);
+        for (function, kind) in [("constant(name)", "Constant"), ("enum(name)", "Enum case")] {
+            assert!(
+                matches!(
+                    el.evaluate(function, &variables),
+                    Err(Error::Runtime { message }) if message == format!("{kind} \"{name}\" is not allowed.")
+                ),
+                "{name:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn regex_anchors_follow_supported_pcre_semantics() {
+    let el = ExpressionLanguage::new();
+    let run = |subject, pattern| {
+        let variables = Variables::from([
+            ("subject".into(), Value::from(subject)),
+            ("pattern".into(), Value::from(pattern)),
+        ]);
+        el.evaluate("subject matches pattern", &variables)
+    };
+    for (subject, pattern, expected) in [
+        ("foo\n", "/^foo$/", 1),
+        ("foo\n", "/^foo$/D", 0),
+        ("x\nfoo\nz", "/^foo$/m", 1),
+        ("$", "/[[:alpha:]$]/", 1),
+        ("$", "/[]$]/", 1),
+        ("x", "/[^]$]/", 1),
+        ("$", r"/\$/", 1),
+        ("foobar", "/foo/A", 1),
+        ("xfoo", "/foo/A", 0),
+        ("xbar", "/foo|bar/A", 0),
+        ("foo\n", "/foo$ # trailing comment/xA", 1),
+        ("b\n", "/(?:a$ | b$ )/x", 1),
+    ] {
+        assert_eq!(run(subject, pattern).unwrap(), Value::Int(expected), "{pattern}");
+    }
+    for (pattern, reason) in [
+        (r"/a$\n/", "non-terminal"),
+        ("/a$ # comment\n b/x", "non-terminal"),
+        ("/(?m)^foo$/", "scoped"),
+        ("/(?x:foo$)/", "scoped"),
+    ] {
+        assert!(
+            matches!(
+                run("foo\n", pattern),
+                Err(Error::Syntax { message, .. }) if message.contains(reason)
+            ),
+            "{pattern}"
         );
     }
 }

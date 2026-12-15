@@ -3,7 +3,9 @@ use std::ops::{BitOr, BitOrAssign};
 
 use crate::ast::{Access, Expr, Id};
 use crate::lexer::is_name_start;
-use crate::{Error, Lexer, Limits, Node, ParsedExpression, Token, TokenKind, TokenStream, TokenValue, Value};
+use crate::{
+    Error, Lexer, LimitKind, Limits, Node, ParsedExpression, Token, TokenKind, TokenStream, TokenValue, Value,
+};
 
 /// Variable names and aliases passed to Symfony `Parser::parse()`.
 #[derive(Clone, Debug, Default)]
@@ -26,6 +28,13 @@ impl Names {
     pub fn alias(&mut self, runtime_name: impl Into<String>, source_name: impl Into<String>) {
         self.entries.push((Some(runtime_name.into()), source_name.into()));
     }
+    pub(crate) fn check_metadata(&self, limits: &Limits) -> Result<(), Error> {
+        let lengths = self
+            .entries
+            .iter()
+            .flat_map(|(alias, source)| std::iter::once(source.len()).chain(alias.iter().map(String::len)));
+        check_name_metadata(self.entries.len(), lengths, limits)
+    }
 }
 
 impl<T: Into<String>> FromIterator<T> for Names {
@@ -34,6 +43,26 @@ impl<T: Into<String>> FromIterator<T> for Names {
             entries: names.into_iter().map(|name| (None, name.into())).collect(),
         }
     }
+}
+
+pub(crate) fn check_name_metadata(
+    count: usize,
+    lengths: impl Iterator<Item = usize>,
+    limits: &Limits,
+) -> Result<(), Error> {
+    if count > limits.max_collection_len {
+        return Err(Error::limit(
+            LimitKind::CollectionLength,
+            limits.max_collection_len,
+        ));
+    }
+    let mut remaining = limits.max_expression_len;
+    for len in lengths {
+        remaining = remaining
+            .checked_sub(len)
+            .ok_or_else(|| Error::limit(LimitKind::ExpressionLength, limits.max_expression_len))?;
+    }
+    Ok(())
 }
 
 /// Symfony `Parser::IGNORE_*` bit flags.
@@ -148,6 +177,7 @@ impl Parser {
         names: &Names,
         flags: ParseFlags,
     ) -> Result<(Node, usize), Error> {
+        names.check_metadata(&self.limits)?;
         State {
             stream,
             position: 0,

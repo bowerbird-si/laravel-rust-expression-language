@@ -1,14 +1,14 @@
 // Operators follow BinaryNode and UnaryNode from symfony/expression-language v8.2.1 (MIT).
 use std::cmp::Ordering;
 
-use crate::value::{OrderedMap, float_to_int, numeric_string};
+use crate::value::{OrderedMap, float_to_int, numeric_string, php_cmp_budgeted, strict_eq_budgeted};
 use crate::{Error, LimitKind, Limits, Value};
 
-pub(crate) fn unary(op: &str, value: &Value) -> Result<Value, Error> {
+pub(crate) fn unary(op: &str, value: &Value, limits: &Limits) -> Result<Value, Error> {
     Ok(match op {
         "!" | "not" => Value::Bool(!value.is_truthy()),
         "~" => match value {
-            Value::String(s) => byte_string(s.bytes().map(|b| !b)),
+            Value::String(s) => byte_string(s.bytes().map(|b| !b), limits)?,
             _ => Value::Int(!bit_integer(value, op)?),
         },
         "+" => number(value).ok_or_else(|| unsupported_unary(op, value))?,
@@ -34,15 +34,21 @@ pub(crate) fn binary(
         "or" | "||" => Value::Bool(a.is_truthy() || b.is_truthy()),
         "and" | "&&" => Value::Bool(a.is_truthy() && b.is_truthy()),
         "xor" => Value::Bool(a.is_truthy() ^ b.is_truthy()),
-        "===" => Value::Bool(a.strict_eq(b)),
-        "!==" => Value::Bool(!a.strict_eq(b)),
-        "==" => Value::Bool(a.loose_eq(b)),
-        "!=" => Value::Bool(!a.loose_eq(b)),
-        "<" => Value::Bool(a.php_cmp(b) == Some(Ordering::Less)),
-        ">" => Value::Bool(b.php_cmp(a) == Some(Ordering::Less)),
-        "<=" => Value::Bool(matches!(a.php_cmp(b), Some(Ordering::Less | Ordering::Equal))),
-        ">=" => Value::Bool(matches!(b.php_cmp(a), Some(Ordering::Less | Ordering::Equal))),
-        "|" | "&" | "^" | "<<" | ">>" => bitwise(op, a, b)?,
+        "===" => Value::Bool(strict_eq_budgeted(a, b, limits, remaining)?),
+        "!==" => Value::Bool(!strict_eq_budgeted(a, b, limits, remaining)?),
+        "==" => Value::Bool(php_cmp_budgeted(a, b, limits, remaining)? == Some(Ordering::Equal)),
+        "!=" => Value::Bool(php_cmp_budgeted(a, b, limits, remaining)? != Some(Ordering::Equal)),
+        "<" => Value::Bool(php_cmp_budgeted(a, b, limits, remaining)? == Some(Ordering::Less)),
+        ">" => Value::Bool(php_cmp_budgeted(b, a, limits, remaining)? == Some(Ordering::Less)),
+        "<=" => Value::Bool(matches!(
+            php_cmp_budgeted(a, b, limits, remaining)?,
+            Some(Ordering::Less | Ordering::Equal)
+        )),
+        ">=" => Value::Bool(matches!(
+            php_cmp_budgeted(b, a, limits, remaining)?,
+            Some(Ordering::Less | Ordering::Equal)
+        )),
+        "|" | "&" | "^" | "<<" | ">>" => bitwise(op, a, b, limits)?,
         "+" | "-" | "*" | "/" | "%" | "**" => arithmetic(op, a, b, limits, remaining)?,
         "~" => {
             let a = a.to_php_string()?;
@@ -75,7 +81,7 @@ pub(crate) fn binary(
             let mut found = false;
             for (_, entry) in entries.by_ref() {
                 charge(remaining, 1, limits)?;
-                if a.strict_eq(entry) {
+                if strict_eq_budgeted(a, entry, limits, remaining)? {
                     found = true;
                     break;
                 }
@@ -165,7 +171,7 @@ fn bit_integer(value: &Value, op: &str) -> Result<i64, Error> {
     }
 }
 
-fn bitwise(op: &str, a: &Value, b: &Value) -> Result<Value, Error> {
+fn bitwise(op: &str, a: &Value, b: &Value, limits: &Limits) -> Result<Value, Error> {
     let join = |a, b| match op {
         "|" => a | b,
         "&" => a & b,
@@ -181,7 +187,7 @@ fn bitwise(op: &str, a: &Value, b: &Value) -> Result<Value, Error> {
         } else {
             &[]
         };
-        return Ok(byte_string(head.chain(tail.iter().copied())));
+        return byte_string(head.chain(tail.iter().copied()), limits);
     }
     let (Ok(a), Ok(b)) = (bit_integer(a, op), bit_integer(b, op)) else {
         return Err(unsupported(op, a, b));
@@ -199,8 +205,30 @@ fn bitwise(op: &str, a: &Value, b: &Value) -> Result<Value, Error> {
     Ok(Value::Int(value))
 }
 
-fn byte_string(bytes: impl Iterator<Item = u8>) -> Value {
-    Value::String(String::from_utf8_lossy(&bytes.collect::<Vec<_>>()).into_owned())
+fn byte_string(bytes: impl Iterator<Item = u8>, limits: &Limits) -> Result<Value, Error> {
+    // The raw result is bounded by the longest input. Measure replacement expansion
+    // before allocating the UTF-8 output.
+    let mut raw = Vec::with_capacity(bytes.size_hint().0);
+    raw.extend(bytes);
+    let mut len = 0;
+    for chunk in raw.utf8_chunks() {
+        let added = chunk
+            .valid()
+            .len()
+            .saturating_add(3 * usize::from(!chunk.invalid().is_empty()));
+        if added > limits.max_string_len - len {
+            return Err(Error::limit(LimitKind::StringLength, limits.max_string_len));
+        }
+        len += added;
+    }
+    let mut output = String::with_capacity(len);
+    for chunk in raw.utf8_chunks() {
+        output.push_str(chunk.valid());
+        if !chunk.invalid().is_empty() {
+            output.push('�');
+        }
+    }
+    Ok(Value::String(output))
 }
 
 fn arithmetic(

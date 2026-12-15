@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::sync::Arc;
 
-use crate::Error;
+use crate::operators::charge;
+use crate::{Error, LimitKind, Limits};
 
 /// Named runtime values, equivalent to Symfony's `$values` argument.
 pub type Variables = BTreeMap<String, Value>;
@@ -37,6 +38,9 @@ impl MapKey {
 }
 
 fn canonical_integer(text: &str) -> Option<i64> {
+    if text.len() > 20 {
+        return None;
+    }
     let n: i64 = text.parse().ok()?;
     (text == n.to_string()).then_some(n)
 }
@@ -67,11 +71,24 @@ pub trait ObjectAccessor: fmt::Debug + Send + Sync {
     /// Reads an exposed property, returning `None` if it is absent.
     fn get_property(&self, name: &str) -> Result<Option<Value>, Error>;
 
+    /// Borrows a property so evaluation can validate it before cloning.
+    ///
+    /// Return `None` to use the owned accessor or borrow `Value::Null` for a missing property.
+    fn get_property_ref(&self, _name: &str) -> Option<&Value> {
+        None
+    }
+
     /// Checks for an exposed, non-null property, analogous to PHP `isset`.
     fn has_property(&self, name: &str) -> Result<bool, Error> {
-        Ok(self
-            .get_property(name)?
-            .is_some_and(|value| !matches!(value, Value::Null)))
+        if let Some(value) = self.get_property_ref(name) {
+            return Ok(!matches!(value, Value::Null));
+        }
+        let value = self.get_property(name)?;
+        let present = value.as_ref().is_some_and(|value| !matches!(value, Value::Null));
+        if let Some(value) = value {
+            drop_value(value);
+        }
+        Ok(present)
     }
 
     /// Checks whether a method may be called before evaluating its arguments.
@@ -107,7 +124,9 @@ impl SimpleObject {
     /// Exposes a property for direct reads and null coalescing.
     #[must_use]
     pub fn property(mut self, name: impl Into<String>, value: impl Into<Value>) -> Self {
-        self.properties.insert(name.into(), value.into());
+        if let Some(previous) = self.properties.insert(name.into(), value.into()) {
+            drop_value(previous);
+        }
         self
     }
 
@@ -129,6 +148,14 @@ impl SimpleObject {
     }
 }
 
+impl Drop for SimpleObject {
+    fn drop(&mut self) {
+        for value in std::mem::take(&mut self.properties).into_values() {
+            drop_value(value);
+        }
+    }
+}
+
 impl fmt::Debug for SimpleObject {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SimpleObject")
@@ -144,6 +171,10 @@ impl ObjectAccessor for SimpleObject {
 
     fn get_property(&self, name: &str) -> Result<Option<Value>, Error> {
         Ok(self.properties.get(name).cloned())
+    }
+
+    fn get_property_ref(&self, name: &str) -> Option<&Value> {
+        Some(self.properties.get(name).unwrap_or(&Value::Null))
     }
 
     fn has_property(&self, name: &str) -> Result<bool, Error> {
@@ -273,6 +304,12 @@ impl Value {
 
     /// Implements PHP `===`, including array order and object identity.
     pub fn strict_eq(&self, other: &Self) -> bool {
+        compare(self, other, true, |_| Ok(()))
+            .unwrap_or_else(|_| unreachable!("unmetered comparison cannot fail"))
+            == Some(Ordering::Equal)
+    }
+
+    fn strict_scalar_eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Null, Self::Null) => true,
             (Self::Bool(a), Self::Bool(b)) => a == b,
@@ -281,12 +318,7 @@ impl Value {
             (Self::String(a), Self::String(b)) => a == b,
             (Self::Object(a), Self::Object(b)) => Arc::ptr_eq(a, b),
             (Self::Enum(a), Self::Enum(b)) => a == b,
-            _ => match (self.entries(), other.entries()) {
-                (Some(a), Some(b)) => {
-                    a.len() == b.len() && a.zip(b).all(|((ka, a), (kb, b))| ka == kb && a.strict_eq(b))
-                }
-                _ => false,
-            },
+            _ => false,
         }
     }
 
@@ -297,6 +329,11 @@ impl Value {
 
     /// Applies PHP 8 ordering, returning `None` for unordered values.
     pub fn php_cmp(&self, other: &Self) -> Option<Ordering> {
+        compare(self, other, false, |_| Ok(()))
+            .unwrap_or_else(|_| unreachable!("unmetered comparison cannot fail"))
+    }
+
+    fn scalar_cmp(&self, other: &Self) -> Option<Ordering> {
         use Value::{Bool, Enum, Float, Int, List, Map, Null, Object, String};
         Some(match (self, other) {
             (Bool(_), _) | (_, Bool(_)) => self.is_truthy().cmp(&other.is_truthy()),
@@ -308,32 +345,14 @@ impl Value {
             (Int(a), Float(b)) => (*a as f64).partial_cmp(b)?,
             (Float(a), Int(b)) => a.partial_cmp(&(*b as f64))?,
             (String(a), String(b)) => match (numeric_string(a), numeric_string(b)) {
-                (Some(a), Some(b)) => a.php_cmp(&b)?,
+                (Some(a), Some(b)) => number_cmp(&a, &b)?,
                 _ => a.cmp(b),
             },
             (Float(a), String(_)) if a.is_nan() => return None,
-            (Int(_) | Float(_), String(b)) => match numeric_string(b) {
-                Some(b) => self.php_cmp(&b)?,
-                None => self.to_php_string().ok()?.as_ref().cmp(b),
-            },
-            (String(_), Int(_) | Float(_)) => other.php_cmp(self)?.reverse(),
-            (List(_) | Map(_), List(_) | Map(_)) => {
-                let left = self.entries()?;
-                let right = other.entries()?;
-                if left.len() != right.len() {
-                    return Some(left.len().cmp(&right.len()));
-                }
-                let right: HashMap<_, _> = right.collect();
-                for (key, value) in left {
-                    let ordering = value.php_cmp(right.get(&key)?)?;
-                    if ordering != Ordering::Equal {
-                        return Some(ordering);
-                    }
-                }
-                Ordering::Equal
-            }
+            (Int(_) | Float(_), String(_)) => number_string_cmp(self, other)?,
+            (String(_), Int(_) | Float(_)) => number_string_cmp(other, self)?.reverse(),
             (Object(_) | Enum(_), Object(_) | Enum(_)) => {
-                return self.strict_eq(other).then_some(Ordering::Equal);
+                return self.strict_scalar_eq(other).then_some(Ordering::Equal);
             }
             (Object(_) | Enum(_), _) => Ordering::Greater,
             (_, Object(_) | Enum(_)) => Ordering::Less,
@@ -581,4 +600,223 @@ impl OrderedMap {
             Value::Map(self.entries)
         }
     }
+}
+
+pub(crate) fn drop_value(value: Value) {
+    let mut work = Vec::new();
+    let mut value = value;
+    loop {
+        match value {
+            Value::List(values) => work.extend(values),
+            Value::Map(values) => work.extend(values.into_iter().map(|(_, value)| value)),
+            _ => {}
+        }
+        let Some(next) = work.pop() else { break };
+        value = next;
+    }
+}
+
+pub(crate) fn check_value(value: &Value, limits: &Limits, budget: &mut usize) -> Result<(), Error> {
+    // Value's public vectors and derived Clone use Rust's stack. Bound their depth even when
+    // callers configure the heap-backed parser to accept deeper expressions.
+    let max_depth = limits.max_nesting_depth.min(256);
+    let mut work = vec![(value, 1)];
+    while let Some((value, depth)) = work.pop() {
+        if depth > max_depth {
+            return Err(Error::limit(LimitKind::NestingDepth, max_depth));
+        }
+        match value {
+            Value::List(items) => {
+                if items.len() > limits.max_collection_len {
+                    return Err(Error::limit(
+                        LimitKind::CollectionLength,
+                        limits.max_collection_len,
+                    ));
+                }
+                charge(budget, items.len(), limits)?;
+                work.extend(items.iter().map(|item| (item, depth + 1)));
+            }
+            Value::Map(items) => {
+                if items.len() > limits.max_collection_len {
+                    return Err(Error::limit(
+                        LimitKind::CollectionLength,
+                        limits.max_collection_len,
+                    ));
+                }
+                charge(budget, items.len(), limits)?;
+                for (key, item) in items {
+                    if let crate::MapKey::String(key) = key {
+                        check_string(key.len(), limits, budget)?;
+                    }
+                    work.push((item, depth + 1));
+                }
+            }
+            Value::String(text) => check_string(text.len(), limits, budget)?,
+            Value::Enum(case) => {
+                check_string(case.class().len(), limits, budget)?;
+                check_string(case.name().len(), limits, budget)?;
+                if let Some(crate::MapKey::String(text)) = case.value() {
+                    check_string(text.len(), limits, budget)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn check_string(len: usize, limits: &Limits, budget: &mut usize) -> Result<(), Error> {
+    if len > limits.max_string_len {
+        return Err(Error::limit(LimitKind::StringLength, limits.max_string_len));
+    }
+    // Meter bulk string work as well as AST visits. Repeated reads of one large string
+    // can otherwise produce a collection with thousands of owned copies.
+    charge(budget, len / 4096, limits)
+}
+
+fn number_cmp(a: &Value, b: &Value) -> Option<Ordering> {
+    match (a, b) {
+        (Value::Int(a), Value::Int(b)) => Some(a.cmp(b)),
+        (Value::Float(a), Value::Float(b)) => a.partial_cmp(b),
+        (Value::Int(a), Value::Float(b)) => (*a as f64).partial_cmp(b),
+        (Value::Float(a), Value::Int(b)) => a.partial_cmp(&(*b as f64)),
+        _ => unreachable!("numeric operands"),
+    }
+}
+
+fn number_string_cmp(number: &Value, string: &Value) -> Option<Ordering> {
+    let Value::String(text) = string else {
+        unreachable!("string operand")
+    };
+    if matches!(number, Value::Float(n) if n.is_nan()) {
+        return None;
+    }
+    match numeric_string(text) {
+        Some(parsed) => number_cmp(number, &parsed),
+        None => Some(number.to_php_string().ok()?.as_ref().cmp(text)),
+    }
+}
+
+pub(crate) fn strict_eq_budgeted(
+    a: &Value,
+    b: &Value,
+    limits: &Limits,
+    budget: &mut usize,
+) -> Result<bool, Error> {
+    Ok(compare(a, b, true, |steps| charge(budget, steps, limits))? == Some(Ordering::Equal))
+}
+
+pub(crate) fn php_cmp_budgeted(
+    a: &Value,
+    b: &Value,
+    limits: &Limits,
+    budget: &mut usize,
+) -> Result<Option<Ordering>, Error> {
+    compare(a, b, false, |steps| charge(budget, steps, limits))
+}
+
+enum Comparison<'a> {
+    Pair(&'a Value, &'a Value),
+    Ordered(Entries<'a>, Entries<'a>),
+    Indexed(Entries<'a>, HashMap<KeyRef<'a>, &'a Value>),
+}
+
+fn compare(
+    a: &Value,
+    b: &Value,
+    strict: bool,
+    mut meter: impl FnMut(usize) -> Result<(), Error>,
+) -> Result<Option<Ordering>, Error> {
+    let mut work = vec![Comparison::Pair(a, b)];
+    while let Some(task) = work.pop() {
+        match task {
+            Comparison::Pair(a, b) => {
+                meter(1)?;
+                if let (Some(left), Some(right)) = (a.entries(), b.entries()) {
+                    if left.len() != right.len() {
+                        return Ok(Some(left.len().cmp(&right.len())));
+                    }
+                    if strict {
+                        work.push(Comparison::Ordered(left, right));
+                    } else {
+                        let mut index = HashMap::new();
+                        for (key, value) in right {
+                            meter(1)?;
+                            meter_key(key, &mut meter)?;
+                            index.insert(key, value);
+                        }
+                        work.push(Comparison::Indexed(left, index));
+                    }
+                } else {
+                    meter_scalars(a, b, strict, &mut meter)?;
+                    let ordering = if strict {
+                        a.strict_scalar_eq(b).then_some(Ordering::Equal)
+                    } else {
+                        a.scalar_cmp(b)
+                    };
+                    if ordering != Some(Ordering::Equal) {
+                        return Ok(ordering);
+                    }
+                }
+            }
+            Comparison::Ordered(mut left, mut right) => {
+                if let Some(((ka, a), (kb, b))) = left.next().zip(right.next()) {
+                    meter(2)?;
+                    meter_key(ka, &mut meter)?;
+                    meter_key(kb, &mut meter)?;
+                    if ka != kb {
+                        return Ok(None);
+                    }
+                    work.push(Comparison::Ordered(left, right));
+                    work.push(Comparison::Pair(a, b));
+                }
+            }
+            Comparison::Indexed(mut left, index) => {
+                if let Some((key, a)) = left.next() {
+                    meter(2)?;
+                    meter_key(key, &mut meter)?;
+                    let Some(&b) = index.get(&key) else {
+                        return Ok(None);
+                    };
+                    work.push(Comparison::Indexed(left, index));
+                    work.push(Comparison::Pair(a, b));
+                }
+            }
+        }
+    }
+    Ok(Some(Ordering::Equal))
+}
+
+fn meter_key(key: KeyRef<'_>, meter: &mut impl FnMut(usize) -> Result<(), Error>) -> Result<(), Error> {
+    if let KeyRef::String(s) = key {
+        meter(s.len() / 4096)?;
+    }
+    Ok(())
+}
+
+fn meter_scalars(
+    a: &Value,
+    b: &Value,
+    strict: bool,
+    meter: &mut impl FnMut(usize) -> Result<(), Error>,
+) -> Result<(), Error> {
+    use Value::{Enum, Float, Int, String};
+    match (a, b) {
+        (String(a), String(b)) => {
+            meter(a.len().min(b.len()) / 4096)?;
+            if !strict {
+                meter(1 + a.len() / 4096)?;
+                meter(1 + b.len() / 4096)?;
+            }
+        }
+        (String(s), Int(_) | Float(_)) | (Int(_) | Float(_), String(s)) if !strict => {
+            meter(1 + s.len() / 4096)?;
+        }
+        (Enum(a), Enum(b)) => {
+            meter(a.class.len().min(b.class.len()) / 4096)?;
+            meter(a.name.len().min(b.name.len()) / 4096)?;
+        }
+        _ => {}
+    }
+    Ok(())
 }

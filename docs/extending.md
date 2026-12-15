@@ -64,7 +64,7 @@ fn evaluate_on_simple_object() -> Result<Value, Error> {
 }
 ```
 
-Accessing an unregistered property or method returns `Error::Runtime`.
+Reading an unregistered `SimpleObject` property or a missing key on a `List` or `Map` yields `Value::Null`. Calling an unregistered method returns `Error::Runtime`. If an accessor stores properties, implement `ObjectAccessor::get_property_ref()` so the evaluator can check each borrowed value before cloning it.
 
 ## Parsed-expression caching
 

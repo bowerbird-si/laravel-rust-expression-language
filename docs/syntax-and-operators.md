@@ -24,7 +24,7 @@ Operators bind from lowest precedence (top) to highest precedence (bottom):
 | 17 | `^` | Left | Bitwise XOR |
 | 18 | `&` | Left | Bitwise AND |
 | 20 | `==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=`, `in`, `not in`, `contains`, `starts with`, `ends with`, `matches` | Left | `in` and `not in` use strict equality |
-| 25 | `..`, `<<`, `>>` | Left | `..` builds ascending/descending int or single-char ranges |
+| 25 | `..`, `<<`, `>>` | Left | `..` builds ascending/descending numeric or single-byte character ranges |
 | 30 | `+`, `-` | Left | Integer overflow promotes to `f64` |
 | 40 | `~` | Left | String concatenation |
 | 50 | `not`, `!` | Unary prefix | Logical negation |
@@ -35,9 +35,11 @@ Operators bind from lowest precedence (top) to highest precedence (bottom):
 
 ## Regex matching (`matches`)
 
-`matches` accepts a PHP-style delimited pattern such as `"/^[a-z]+$/i"` or `"#foo/bar#"` with flags `i`, `m`, `s`, `x`, `u`, `U`, and `D`. It returns `Value::Int(1)` on match and `Value::Int(0)` on no match, matching Symfony and PHP `preg_match`.
+`matches` accepts a PHP-style delimited pattern such as `"/^[a-z]+$/i"` or `"#foo/bar#"` with modifiers `i`, `m`, `s`, `x`, `u`, `U`, `D`, and `A`. The `A` modifier anchors the entire pattern at the start of the subject. It returns `Value::Int(1)` on match and `Value::Int(0)` on no match, matching Symfony and PHP `preg_match`.
 
 Patterns run on Rust's linear-time `regex` engine. Invalid delimiters, unknown flags, or backtracking constructs such as lookaround and backreferences return `Error::Syntax`. Oversized patterns, compiled automata, or subjects return `Error::LimitExceeded`.
+
+Without `D` or `m`, an unescaped `$` outside a character class must occur at the end of the pattern or immediately before `|` or `)`. In extended mode, whitespace and comments do not count as tokens. This assertion can also match before a final line feed. A non-terminal `$` or an inline `m` or `x` flag combined with this assertion returns `Error::Syntax`.
 
 ## Null-safe and null-coalescing access
 
@@ -48,4 +50,4 @@ Patterns run on Rust's linear-time `regex` engine. Invalid delimiters, unknown f
 
 Use `lint()` to validate syntax without evaluating or caching an expression. Pass `ParseFlags::IGNORE_UNKNOWN_VARIABLES` or `ParseFlags::IGNORE_UNKNOWN_FUNCTIONS` when linting templates whose runtime environment is supplied later.
 
-Every `ParsedExpression` exposes `node().dump()` to render a canonical expression string that parses and evaluates identically.
+Use `ParsedExpression::nodes().dump()` to render the canonical expression. You can parse the dump again with the same names and flags when its numeric literals are finite. For aliased variables, allow the runtime names when parsing the dump because those names appear in the rendered expression.

@@ -17,6 +17,7 @@ authors.workspace = true
 [dependencies]
 thiserror.workspace = true
 regex.workspace = true
+regex-syntax = { version = "0.8", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
