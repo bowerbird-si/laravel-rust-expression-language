@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-expression-language-conformance",
+    "description": "The PHP oracle for laravel-rust-expression-language's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "symfony/expression-language": "v8.2.1"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
