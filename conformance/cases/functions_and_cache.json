@@ -1,0 +1,53 @@
+{
+  "cases": [
+    { "id": "fn-builtin-min", "fn": "evaluate", "expression": "min(3, 1, 2)" },
+    { "id": "fn-builtin-max", "fn": "evaluate", "expression": "max(1, 3, 2)" },
+    { "id": "fn-builtin-min-array", "fn": "evaluate", "expression": "min([5, 2, 8])" },
+    { "id": "fn-builtin-max-array", "fn": "evaluate", "expression": "max([5, 2, 8])" },
+    { "id": "fn-builtin-count-list", "fn": "evaluate", "expression": "count([1, 2, 3])" },
+    { "id": "fn-builtin-count-empty", "fn": "evaluate", "expression": "count([])" },
+    { "id": "fn-builtin-count-map", "fn": "evaluate", "expression": "count({a: 1, b: 2})" },
+
+    { "id": "fn-custom-identity", "fn": "evaluate", "expression": "identity(\"foo\")", "use_custom_provider": true },
+    { "id": "fn-custom-upper", "fn": "evaluate", "expression": "upper(\"hello\")", "use_custom_provider": true },
+    { "id": "fn-custom-with-ctx", "fn": "evaluate", "expression": "add_with_ctx(5)", "use_custom_provider": true, "values": { "offset": { "t": "int", "v": 10 } } },
+    { "id": "fn-custom-variadic", "fn": "evaluate", "expression": "join_args(\"a\", \"b\", \"c\")", "use_custom_provider": true },
+
+    { "id": "fn-register-after-parse", "fn": "register_after_use", "after": "parse", "method": "register" },
+    { "id": "fn-add-after-evaluate", "fn": "register_after_use", "after": "evaluate", "method": "addFunction" },
+    { "id": "fn-provider-after-evaluate", "fn": "register_after_use", "after": "evaluate", "method": "registerProvider" },
+
+    { "id": "const-allow-exact", "fn": "evaluate", "expression": "constant(\"FixtureConstants::ROLE_ADMIN\")", "allowed_constants": ["FixtureConstants::ROLE_ADMIN"] },
+    { "id": "const-allow-prefix", "fn": "evaluate", "expression": "constant(\"FixtureConstants::ROLE_USER\")", "allowed_constants": ["FixtureConstants::ROLE_*"] },
+    { "id": "const-allow-class-wildcard", "fn": "evaluate", "expression": "constant(\"FixtureConstants::SECRET\")", "allowed_constants": ["FixtureConstants::*"] },
+    { "id": "const-allow-leading-backslash", "fn": "evaluate", "expression": "constant(\"\\\\FixtureConstants::ROLE_ADMIN\")", "allowed_constants": ["FixtureConstants::ROLE_ADMIN"] },
+    { "id": "const-deny-empty", "fn": "evaluate", "expression": "constant(\"FixtureConstants::ROLE_ADMIN\")", "allowed_constants": [] },
+    { "id": "const-deny-other", "fn": "evaluate", "expression": "constant(\"FixtureConstants::SECRET\")", "allowed_constants": ["FixtureConstants::ROLE_*"] },
+    { "id": "const-deny-case-mismatch", "fn": "evaluate", "expression": "constant(\"fixtureconstants::SECRET\")", "allowed_constants": ["FixtureConstants::*"] },
+    { "id": "const-deny-self", "fn": "evaluate", "expression": "constant(\"self::SECRET\")", "allowed_constants": ["*::*"] },
+    { "id": "const-deny-static", "fn": "evaluate", "expression": "constant(\"static::SECRET\")", "allowed_constants": ["*::*"] },
+    { "id": "const-deny-parent", "fn": "evaluate", "expression": "constant(\"parent::SECRET\")", "allowed_constants": ["*::*"] },
+    { "id": "const-deny-trailing-newline", "fn": "evaluate", "expression": "constant(\"FixtureConstants::ROLE_ADMIN\\n\")", "allowed_constants": ["FixtureConstants::ROLE_ADMIN"] },
+    { "id": "const-deny-double-backslash", "fn": "evaluate", "expression": "constant(\"\\\\\\\\FixtureConstants::ROLE_ADMIN\")", "allowed_constants": ["FixtureConstants::ROLE_ADMIN"] },
+    { "id": "const-init-reject-bare-class", "fn": "constant_provider_init", "allowed_constants": ["FixtureConstants"] },
+
+    { "id": "enum-allow-unit", "fn": "evaluate", "expression": "enum(\"FixtureUnitEnum::Alpha\")", "allowed_constants": ["FixtureUnitEnum::*"] },
+    { "id": "enum-allow-backed-value", "fn": "evaluate", "expression": "enum(\"FixtureBackedEnum::Active\").value", "allowed_constants": ["FixtureBackedEnum::*"] },
+    { "id": "enum-deny-unlisted", "fn": "evaluate", "expression": "enum(\"FixtureBackedEnum::Active\")", "allowed_constants": ["FixtureUnitEnum::*"] },
+    { "id": "enum-error-non-enum-constant", "fn": "evaluate", "expression": "enum(\"FixtureConstants::SECRET\")", "allowed_constants": ["FixtureConstants::*"] },
+
+    { "id": "cache-key-basic", "fn": "cache_key", "calls": [
+      { "expression": "1 + 1", "names": [] },
+      { "expression": "1 + 1", "names": [] }
+    ] },
+    { "id": "cache-key-names-order-invariant", "fn": "cache_key", "calls": [
+      { "expression": "a + b", "names": ["a", "b"] },
+      { "expression": "a + b", "names": ["b", "a"] }
+    ] },
+    { "id": "cache-key-flags-isolated", "fn": "cache_key", "calls": [
+      { "expression": "a + 1", "names": [], "flags": ["IGNORE_UNKNOWN_VARIABLES"] },
+      { "expression": "a + 1", "names": ["a"], "flags": [] }
+    ] },
+    { "id": "cache-lru-1024", "fn": "cache_lru", "fill_count": 1024, "touch_before_evict": ["0"], "evict_trigger": "1024", "probe": ["0", "1024", "1"] }
+  ]
+}

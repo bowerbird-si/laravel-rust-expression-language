@@ -1,0 +1,922 @@
+{
+    "schema": 1,
+    "group": "access_and_null",
+    "cases": [
+        {
+            "id": "access-prop",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "string",
+                                "v": "baz"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "baz"
+                }
+            }
+        },
+        {
+            "id": "access-prop-keyword",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.not in [bar]",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "not": {
+                                "t": "string",
+                                "v": "test"
+                            }
+                        }
+                    },
+                    "bar": {
+                        "t": "string",
+                        "v": "test"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "access-method-args",
+            "in": {
+                "fn": "evaluate",
+                "expression": "obj.add(2, 3)",
+                "values": {
+                    "obj": {
+                        "t": "strict_object"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 5
+                }
+            }
+        },
+        {
+            "id": "access-method-keyword",
+            "in": {
+                "fn": "evaluate",
+                "expression": "obj.not()",
+                "values": {
+                    "obj": {
+                        "t": "strict_object"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "access-array-int-index",
+            "in": {
+                "fn": "evaluate",
+                "expression": "items[1]",
+                "values": {
+                    "items": {
+                        "t": "list",
+                        "v": [
+                            {
+                                "t": "string",
+                                "v": "a"
+                            },
+                            {
+                                "t": "string",
+                                "v": "b"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "b"
+                }
+            }
+        },
+        {
+            "id": "access-array-string-key",
+            "in": {
+                "fn": "evaluate",
+                "expression": "map[\"k\"]",
+                "values": {
+                    "map": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "k"
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 99
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 99
+                }
+            }
+        },
+        {
+            "id": "access-error-prop-non-object",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"bar\" of non-object \"foo\"."
+            }
+        },
+        {
+            "id": "access-error-method-non-object",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar()",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to call method \"bar\" of non-object \"foo\"."
+            }
+        },
+        {
+            "id": "access-error-method-undefined",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.missing()",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": []
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to call method \"missing\" of object \"stdClass\"."
+            }
+        },
+        {
+            "id": "access-error-array-non-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[\"bar\"]",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get an item of non-array \"foo\"."
+            }
+        },
+        {
+            "id": "nullsafe-prop-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-method-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar()",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-nested-prop",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar?.baz",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-nested-method",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar?.baz()",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-after-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[\"bar\"]?.baz",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "null"
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-after-method",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar()?.baz",
+                "values": {
+                    "foo": {
+                        "t": "strict_object"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-array-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[0]",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-array-chain",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[0].bar",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-chain-shortcircuit-prop",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar.baz",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-chain-shortcircuit-deep",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar[\"baz\"][\"qux\"].quux()",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-chain-shortcircuit-method",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar().baz",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "nullsafe-error-intermediate-null-prop",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar.baz",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"baz\" of non-object \"foo?.bar\"."
+            }
+        },
+        {
+            "id": "nullsafe-error-intermediate-null-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar[\"baz\"]",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get an item of non-array \"foo?.bar\"."
+            }
+        },
+        {
+            "id": "nullsafe-error-intermediate-null-elem",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[0].bar",
+                "values": {
+                    "foo": {
+                        "t": "list",
+                        "v": [
+                            {
+                                "t": "null"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"bar\" of non-object \"foo?.[0]\"."
+            }
+        },
+        {
+            "id": "nullsafe-reuse-parsed-no-leak",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.bar.baz",
+                "reuse_parsed_with_null_first": true,
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"baz\" of non-object \"foo?.bar\"."
+            }
+        },
+        {
+            "id": "nullcoalesce-unknown-var",
+            "in": {
+                "fn": "evaluate",
+                "expression": "bar ?? \"default\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-unknown-var-in-arith",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 + bar ?? 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-prop-on-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-deep-prop-on-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar.baz ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": {
+                            "bar": {
+                                "t": "null"
+                            }
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-chained",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar ?? foo.baz ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-array-missing-idx",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[0] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "list",
+                        "v": []
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-array-missing-key",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[\"baz\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "null"
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-array-null-value",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "null"
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-preserves-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "bool",
+                                    "v": false
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-preserves-zero",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 0
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 0
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-preserves-empty-str",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "bar"
+                                },
+                                {
+                                    "t": "string",
+                                    "v": ""
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": ""
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-nullsafe-array-missing",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "list",
+                        "v": []
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-after-method-prop",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar().baz ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "strict_object"
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "default"
+                }
+            }
+        },
+        {
+            "id": "nullcoalesce-error-object-as-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": []
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get an item of non-array \"foo\"."
+            }
+        },
+        {
+            "id": "nullcoalesce-error-nullsafe-object-as-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo?.[\"bar\"] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "std_object",
+                        "props": []
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get an item of non-array \"foo\"."
+            }
+        },
+        {
+            "id": "nullcoalesce-error-method-receiver-null",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo.bar.baz() ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"bar\" of non-object \"foo\"."
+            }
+        },
+        {
+            "id": "nullcoalesce-error-array-key-subexpr",
+            "in": {
+                "fn": "evaluate",
+                "expression": "foo[bar.baz] ?? \"default\"",
+                "values": {
+                    "foo": {
+                        "t": "map",
+                        "v": [
+                            [
+                                {
+                                    "t": "string",
+                                    "v": "a"
+                                },
+                                {
+                                    "t": "int",
+                                    "v": 1
+                                }
+                            ]
+                        ]
+                    },
+                    "bar": {
+                        "t": "null"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Unable to get property \"baz\" of non-object \"bar\"."
+            }
+        }
+    ]
+}

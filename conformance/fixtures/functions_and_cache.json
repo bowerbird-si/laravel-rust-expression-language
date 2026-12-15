@@ -1,0 +1,579 @@
+{
+    "schema": 1,
+    "group": "functions_and_cache",
+    "cases": [
+        {
+            "id": "fn-builtin-min",
+            "in": {
+                "fn": "evaluate",
+                "expression": "min(3, 1, 2)"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-max",
+            "in": {
+                "fn": "evaluate",
+                "expression": "max(1, 3, 2)"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 3
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-min-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "min([5, 2, 8])"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 2
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-max-array",
+            "in": {
+                "fn": "evaluate",
+                "expression": "max([5, 2, 8])"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 8
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-count-list",
+            "in": {
+                "fn": "evaluate",
+                "expression": "count([1, 2, 3])"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 3
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-count-empty",
+            "in": {
+                "fn": "evaluate",
+                "expression": "count([])"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 0
+                }
+            }
+        },
+        {
+            "id": "fn-builtin-count-map",
+            "in": {
+                "fn": "evaluate",
+                "expression": "count({a: 1, b: 2})"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 2
+                }
+            }
+        },
+        {
+            "id": "fn-custom-identity",
+            "in": {
+                "fn": "evaluate",
+                "expression": "identity(\"foo\")",
+                "use_custom_provider": true
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "foo"
+                }
+            }
+        },
+        {
+            "id": "fn-custom-upper",
+            "in": {
+                "fn": "evaluate",
+                "expression": "upper(\"hello\")",
+                "use_custom_provider": true
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "HELLO"
+                }
+            }
+        },
+        {
+            "id": "fn-custom-with-ctx",
+            "in": {
+                "fn": "evaluate",
+                "expression": "add_with_ctx(5)",
+                "use_custom_provider": true,
+                "values": {
+                    "offset": {
+                        "t": "int",
+                        "v": 10
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 15
+                }
+            }
+        },
+        {
+            "id": "fn-custom-variadic",
+            "in": {
+                "fn": "evaluate",
+                "expression": "join_args(\"a\", \"b\", \"c\")",
+                "use_custom_provider": true
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "a-b-c"
+                }
+            }
+        },
+        {
+            "id": "fn-register-after-parse",
+            "in": {
+                "fn": "register_after_use",
+                "after": "parse",
+                "method": "register"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "LogicException",
+                "message": "Registering functions after calling evaluate(), compile() or parse() is not supported."
+            }
+        },
+        {
+            "id": "fn-add-after-evaluate",
+            "in": {
+                "fn": "register_after_use",
+                "after": "evaluate",
+                "method": "addFunction"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "LogicException",
+                "message": "Registering functions after calling evaluate(), compile() or parse() is not supported."
+            }
+        },
+        {
+            "id": "fn-provider-after-evaluate",
+            "in": {
+                "fn": "register_after_use",
+                "after": "evaluate",
+                "method": "registerProvider"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "LogicException",
+                "message": "Registering functions after calling evaluate(), compile() or parse() is not supported."
+            }
+        },
+        {
+            "id": "const-allow-exact",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::ROLE_ADMIN\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_ADMIN"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "admin"
+                }
+            }
+        },
+        {
+            "id": "const-allow-prefix",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::ROLE_USER\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_*"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "user"
+                }
+            }
+        },
+        {
+            "id": "const-allow-class-wildcard",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::SECRET\")",
+                "allowed_constants": [
+                    "FixtureConstants::*"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "secret"
+                }
+            }
+        },
+        {
+            "id": "const-allow-leading-backslash",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"\\\\FixtureConstants::ROLE_ADMIN\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_ADMIN"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "admin"
+                }
+            }
+        },
+        {
+            "id": "const-deny-empty",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::ROLE_ADMIN\")",
+                "allowed_constants": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"FixtureConstants::ROLE_ADMIN\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-other",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::SECRET\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"FixtureConstants::SECRET\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-case-mismatch",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"fixtureconstants::SECRET\")",
+                "allowed_constants": [
+                    "FixtureConstants::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"fixtureconstants::SECRET\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-self",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"self::SECRET\")",
+                "allowed_constants": [
+                    "*::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"self::SECRET\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-static",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"static::SECRET\")",
+                "allowed_constants": [
+                    "*::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"static::SECRET\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-parent",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"parent::SECRET\")",
+                "allowed_constants": [
+                    "*::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"parent::SECRET\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-trailing-newline",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"FixtureConstants::ROLE_ADMIN\\n\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_ADMIN"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"FixtureConstants::ROLE_ADMIN\n\" is not allowed."
+            }
+        },
+        {
+            "id": "const-deny-double-backslash",
+            "in": {
+                "fn": "evaluate",
+                "expression": "constant(\"\\\\\\\\FixtureConstants::ROLE_ADMIN\")",
+                "allowed_constants": [
+                    "FixtureConstants::ROLE_ADMIN"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Constant \"\\\\FixtureConstants::ROLE_ADMIN\" is not allowed."
+            }
+        },
+        {
+            "id": "const-init-reject-bare-class",
+            "in": {
+                "fn": "constant_provider_init",
+                "allowed_constants": [
+                    "FixtureConstants"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "InvalidArgumentException",
+                "message": "\"FixtureConstants\" is a class name, use \"FixtureConstants::*\" to allow its constants."
+            }
+        },
+        {
+            "id": "enum-allow-unit",
+            "in": {
+                "fn": "evaluate",
+                "expression": "enum(\"FixtureUnitEnum::Alpha\")",
+                "allowed_constants": [
+                    "FixtureUnitEnum::*"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "enum",
+                    "class": "FixtureUnitEnum",
+                    "name": "Alpha"
+                }
+            }
+        },
+        {
+            "id": "enum-allow-backed-value",
+            "in": {
+                "fn": "evaluate",
+                "expression": "enum(\"FixtureBackedEnum::Active\").value",
+                "allowed_constants": [
+                    "FixtureBackedEnum::*"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "active"
+                }
+            }
+        },
+        {
+            "id": "enum-deny-unlisted",
+            "in": {
+                "fn": "evaluate",
+                "expression": "enum(\"FixtureBackedEnum::Active\")",
+                "allowed_constants": [
+                    "FixtureUnitEnum::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "RuntimeException",
+                "message": "Enum case \"FixtureBackedEnum::Active\" is not allowed."
+            }
+        },
+        {
+            "id": "enum-error-non-enum-constant",
+            "in": {
+                "fn": "evaluate",
+                "expression": "enum(\"FixtureConstants::SECRET\")",
+                "allowed_constants": [
+                    "FixtureConstants::*"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "TypeError",
+                "message": "The string \"FixtureConstants::SECRET\" is not the name of a valid enum case."
+            }
+        },
+        {
+            "id": "cache-key-basic",
+            "in": {
+                "fn": "cache_key",
+                "calls": [
+                    {
+                        "expression": "1 + 1",
+                        "names": []
+                    },
+                    {
+                        "expression": "1 + 1",
+                        "names": []
+                    }
+                ]
+            },
+            "out": {
+                "ok": true,
+                "cache_get_keys": [
+                    "1%20%2B%201%2F%2F"
+                ]
+            }
+        },
+        {
+            "id": "cache-key-names-order-invariant",
+            "in": {
+                "fn": "cache_key",
+                "calls": [
+                    {
+                        "expression": "a + b",
+                        "names": [
+                            "a",
+                            "b"
+                        ]
+                    },
+                    {
+                        "expression": "a + b",
+                        "names": [
+                            "b",
+                            "a"
+                        ]
+                    }
+                ]
+            },
+            "out": {
+                "ok": true,
+                "cache_get_keys": [
+                    "a%20%2B%20b%2F%2Fa%7Cb"
+                ]
+            }
+        },
+        {
+            "id": "cache-key-flags-isolated",
+            "in": {
+                "fn": "cache_key",
+                "calls": [
+                    {
+                        "expression": "a + 1",
+                        "names": [],
+                        "flags": [
+                            "IGNORE_UNKNOWN_VARIABLES"
+                        ]
+                    },
+                    {
+                        "expression": "a + 1",
+                        "names": [
+                            "a"
+                        ],
+                        "flags": []
+                    }
+                ]
+            },
+            "out": {
+                "ok": true,
+                "cache_get_keys": [
+                    "a%20%2B%201%2F%2F%2F%2F1",
+                    "a%20%2B%201%2F%2Fa"
+                ]
+            }
+        },
+        {
+            "id": "cache-lru-1024",
+            "in": {
+                "fn": "cache_lru",
+                "fill_count": 1024,
+                "touch_before_evict": [
+                    "0"
+                ],
+                "evict_trigger": "1024",
+                "probe": [
+                    "0",
+                    "1024",
+                    "1"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "probe_pool_calls": {
+                    "0": [],
+                    "1024": [],
+                    "1": [
+                        "getItem"
+                    ]
+                }
+            }
+        }
+    ]
+}

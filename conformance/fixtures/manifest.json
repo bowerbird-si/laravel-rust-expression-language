@@ -1,0 +1,25 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "psr/cache": "3.0.0",
+        "psr/container": "2.0.2",
+        "psr/log": "3.0.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/expression-language": "v8.2.1",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0"
+    },
+    "files": {
+        "access_and_null.json": 42,
+        "functions_and_cache.json": 35,
+        "lexer.json": 35,
+        "operators.json": 88,
+        "parser.json": 52
+    },
+    "total_cases": 252
+}

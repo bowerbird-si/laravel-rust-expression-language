@@ -1,0 +1,26 @@
+[package]
+name = "laravel-rust-expression-language-core"
+description = "Rust port of symfony/expression-language: framework-free lexer, parser, AST, linter, and bounded evaluator. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-expression-language-core"
+readme = "README.md"
+keywords = ["laravel", "expression-language", "symfony", "parser", "dsl"]
+categories = ["parser-implementations", "web-programming"]
+include = ["src/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+
+[lints]
+workspace = true

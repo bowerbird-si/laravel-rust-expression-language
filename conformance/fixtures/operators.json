@@ -1,0 +1,1362 @@
+{
+    "schema": 1,
+    "group": "operators",
+    "cases": [
+        {
+            "id": "op-or-word",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true or false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-or-sym",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false || true"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-and-word",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true and false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-and-sym",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true && true"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-xor-tt",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true xor true"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-xor-tf",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true xor false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-xor-ff",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false xor false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-not-word",
+            "in": {
+                "fn": "evaluate",
+                "expression": "not false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-not-bang",
+            "in": {
+                "fn": "evaluate",
+                "expression": "!true"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-shortcircuit-and-word",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false and obj.fail()",
+                "values": {
+                    "obj": {
+                        "t": "object",
+                        "methods": {
+                            "fail": "__fail__"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-shortcircuit-and-sym",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false && obj.fail()",
+                "values": {
+                    "obj": {
+                        "t": "object",
+                        "methods": {
+                            "fail": "__fail__"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-shortcircuit-or-word",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true or obj.fail()",
+                "values": {
+                    "obj": {
+                        "t": "object",
+                        "methods": {
+                            "fail": "__fail__"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-shortcircuit-or-sym",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true || obj.fail()",
+                "values": {
+                    "obj": {
+                        "t": "object",
+                        "methods": {
+                            "fail": "__fail__"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-bit-and",
+            "in": {
+                "fn": "evaluate",
+                "expression": "6 & 3"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 2
+                }
+            }
+        },
+        {
+            "id": "op-bit-or",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 | 4"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 6
+                }
+            }
+        },
+        {
+            "id": "op-bit-xor",
+            "in": {
+                "fn": "evaluate",
+                "expression": "6 ^ 3"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 5
+                }
+            }
+        },
+        {
+            "id": "op-bit-shl",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 << 4"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 32
+                }
+            }
+        },
+        {
+            "id": "op-bit-shr",
+            "in": {
+                "fn": "evaluate",
+                "expression": "32 >> 4"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 2
+                }
+            }
+        },
+        {
+            "id": "op-bit-not",
+            "in": {
+                "fn": "evaluate",
+                "expression": "~5"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": -6
+                }
+            }
+        },
+        {
+            "id": "op-arith-add-int",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 + 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 3
+                }
+            }
+        },
+        {
+            "id": "op-arith-add-float",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 + 2.5"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "float",
+                    "v": 3.5
+                }
+            }
+        },
+        {
+            "id": "op-arith-sub",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 - 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": -1
+                }
+            }
+        },
+        {
+            "id": "op-arith-mul",
+            "in": {
+                "fn": "evaluate",
+                "expression": "3 * 4"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 12
+                }
+            }
+        },
+        {
+            "id": "op-arith-div-exact",
+            "in": {
+                "fn": "evaluate",
+                "expression": "6 / 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 3
+                }
+            }
+        },
+        {
+            "id": "op-arith-div-float",
+            "in": {
+                "fn": "evaluate",
+                "expression": "5 / 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "float",
+                    "v": 2.5
+                }
+            }
+        },
+        {
+            "id": "op-arith-mod",
+            "in": {
+                "fn": "evaluate",
+                "expression": "5 % 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-arith-mod-neg",
+            "in": {
+                "fn": "evaluate",
+                "expression": "-5 % 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": -1
+                }
+            }
+        },
+        {
+            "id": "op-arith-pow-int",
+            "in": {
+                "fn": "evaluate",
+                "expression": "5 ** 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 25
+                }
+            }
+        },
+        {
+            "id": "op-arith-pow-right-assoc",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 ** 3 ** 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 512
+                }
+            }
+        },
+        {
+            "id": "op-arith-pow-neg-exp",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 ** -2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "float",
+                    "v": 0.25
+                }
+            }
+        },
+        {
+            "id": "op-arith-unary-plus",
+            "in": {
+                "fn": "evaluate",
+                "expression": "+5"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 5
+                }
+            }
+        },
+        {
+            "id": "op-arith-unary-minus",
+            "in": {
+                "fn": "evaluate",
+                "expression": "-5"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": -5
+                }
+            }
+        },
+        {
+            "id": "op-arith-div-zero",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 / 0"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "DivisionByZeroError",
+                "message": "Division by zero."
+            }
+        },
+        {
+            "id": "op-arith-mod-zero",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 % 0"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "DivisionByZeroError",
+                "message": "Modulo by zero."
+            }
+        },
+        {
+            "id": "op-arith-comment",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 /* foo */ + 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 3
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-strict-true",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 === 1"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-strict-false-type",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 === \"1\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-strict-int-float",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 === 1.0"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-cmp-neq-strict",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 !== \"1\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-int-str",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 == \"1\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-zero-str",
+            "in": {
+                "fn": "evaluate",
+                "expression": "0 == \"foo\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-zero-empty",
+            "in": {
+                "fn": "evaluate",
+                "expression": "0 == \"\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-null-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "null == false"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-null-empty",
+            "in": {
+                "fn": "evaluate",
+                "expression": "null == \"\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-eq-loose-int-float",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 == 1.0"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-neq-loose",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 != 1"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-lt",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 < 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-lte-eq",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 <= 1"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-gt",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 > 1"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-cmp-gte-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 >= 2"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-cmp-str-order",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"apple\" < \"banana\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-str-concat",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\" ~ \"b\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "ab"
+                }
+            }
+        },
+        {
+            "id": "op-str-concat-num",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"n=\" ~ 42"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "n=42"
+                }
+            }
+        },
+        {
+            "id": "op-str-starts-with-true",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" starts with \"a\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-str-starts-with-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" starts with \"b\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-str-starts-with-empty",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" starts with \"\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-str-ends-with-true",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" ends with \"c\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-str-ends-with-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" ends with \"b\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-str-contains-true",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abcdef\" contains \"cd\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-str-contains-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abcdef\" contains \"xz\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-in-found",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\" in [\"a\", \"b\"]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-in-missing",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"c\" in [\"a\", \"b\"]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-not-in-missing",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"c\" not in [\"a\", \"b\"]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-not-in-found",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\" not in [\"a\", \"b\"]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-in-strict-int-vs-str",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1 in [\"1\", true]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-in-strict-str-vs-bool",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"true\" in [\"1\", true]"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": false
+                }
+            }
+        },
+        {
+            "id": "op-in-map-values",
+            "in": {
+                "fn": "evaluate",
+                "expression": "2 in {a: 1, b: 2}"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "bool",
+                    "v": true
+                }
+            }
+        },
+        {
+            "id": "op-range-asc",
+            "in": {
+                "fn": "evaluate",
+                "expression": "1..4"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "list",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 1
+                        },
+                        {
+                            "t": "int",
+                            "v": 2
+                        },
+                        {
+                            "t": "int",
+                            "v": 3
+                        },
+                        {
+                            "t": "int",
+                            "v": 4
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "op-range-desc",
+            "in": {
+                "fn": "evaluate",
+                "expression": "4..1"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "list",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 4
+                        },
+                        {
+                            "t": "int",
+                            "v": 3
+                        },
+                        {
+                            "t": "int",
+                            "v": 2
+                        },
+                        {
+                            "t": "int",
+                            "v": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "op-range-single",
+            "in": {
+                "fn": "evaluate",
+                "expression": "3..3"
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "list",
+                    "v": [
+                        {
+                            "t": "int",
+                            "v": 3
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "op-range-chars-asc",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\"..\"d\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "list",
+                    "v": [
+                        {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        {
+                            "t": "string",
+                            "v": "b"
+                        },
+                        {
+                            "t": "string",
+                            "v": "c"
+                        },
+                        {
+                            "t": "string",
+                            "v": "d"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "op-range-chars-desc",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"d\"..\"a\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "list",
+                    "v": [
+                        {
+                            "t": "string",
+                            "v": "d"
+                        },
+                        {
+                            "t": "string",
+                            "v": "c"
+                        },
+                        {
+                            "t": "string",
+                            "v": "b"
+                        },
+                        {
+                            "t": "string",
+                            "v": "a"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "op-matches-hit",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" matches \"/^[a-z]+$/\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-matches-miss",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"\" matches \"/^[a-z]+$/\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 0
+                }
+            }
+        },
+        {
+            "id": "op-matches-null-subject",
+            "in": {
+                "fn": "evaluate",
+                "expression": "null matches \"/^[a-z]+$/\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 0
+                }
+            }
+        },
+        {
+            "id": "op-matches-case-insensitive",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"AbC\" matches \"/^abc$/i\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-matches-custom-delim",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"foo/bar\" matches \"#foo/bar#\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-matches-multiline",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\\nb\" matches \"/^b$/m\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-matches-dotall",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"a\\nb\" matches \"/a.b/s\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-matches-invalid-regexp",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" matches \"not a regexp\""
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Regexp \"not a regexp\" passed to \"matches\" is not valid: Delimiter must not be alphanumeric, backslash, or NUL byte around position 0."
+            }
+        },
+        {
+            "id": "op-matches-invalid-var-regexp",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"abc\" matches pat",
+                "values": {
+                    "pat": {
+                        "t": "string",
+                        "v": "not a regexp"
+                    }
+                }
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Regexp \"not a regexp\" passed to \"matches\" is not valid: Delimiter must not be alphanumeric, backslash, or NUL byte around position 0."
+            }
+        },
+        {
+            "id": "op-ternary-true",
+            "in": {
+                "fn": "evaluate",
+                "expression": "true ? \"yes\" : \"no\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "yes"
+                }
+            }
+        },
+        {
+            "id": "op-ternary-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false ? \"yes\" : \"no\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "no"
+                }
+            }
+        },
+        {
+            "id": "op-ternary-no-else-false",
+            "in": {
+                "fn": "evaluate",
+                "expression": "false ? \"yes\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "null"
+                }
+            }
+        },
+        {
+            "id": "op-ternary-elvis-truthy",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"hi\" ?: \"fallback\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "hi"
+                }
+            }
+        },
+        {
+            "id": "op-ternary-elvis-falsy",
+            "in": {
+                "fn": "evaluate",
+                "expression": "\"\" ?: \"fallback\""
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "string",
+                    "v": "fallback"
+                }
+            }
+        },
+        {
+            "id": "op-ternary-elvis-once",
+            "in": {
+                "fn": "evaluate",
+                "expression": "((counter.next() ?: 0) ?: 0) ?: 0",
+                "values": {
+                    "counter": {
+                        "t": "object",
+                        "methods": {
+                            "next": "__counter__"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "id": "op-hash-eval",
+            "in": {
+                "fn": "evaluate",
+                "expression": "{(m ~ \"k\"): [a, -b], \"x\": \"val\"}[\"vk\"][1]",
+                "values": {
+                    "m": {
+                        "t": "string",
+                        "v": "v"
+                    },
+                    "a": {
+                        "t": "int",
+                        "v": 1
+                    },
+                    "b": {
+                        "t": "int",
+                        "v": 2
+                    }
+                }
+            },
+            "out": {
+                "ok": true,
+                "value": {
+                    "t": "int",
+                    "v": -2
+                }
+            }
+        }
+    ]
+}

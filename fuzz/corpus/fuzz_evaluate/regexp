@@ -1,0 +1,1 @@
+text matches "{^[a-z]+$}i" ? 1..4 : []

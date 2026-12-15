@@ -1,0 +1,1534 @@
+{
+    "schema": 1,
+    "group": "lexer",
+    "cases": [
+        {
+            "id": "lex-whitespace-name",
+            "in": {
+                "fn": "tokenize",
+                "expression": "  a  "
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        "cursor": 3
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-simple-name",
+            "in": {
+                "fn": "tokenize",
+                "expression": "a"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-double",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"foo\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "foo"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-single",
+            "in": {
+                "fn": "tokenize",
+                "expression": "'#foo'"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "#foo"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 7
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-escapes",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"foo\\\"bar\\\\baz\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "foo\"bar\\baz"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 16
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-quoted-tab",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"a\tb\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "a\tb"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-quoted-lf",
+            "in": {
+                "fn": "tokenize",
+                "expression": "'a\nb'"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "a\nb"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-quoted-crlf",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"a\r\nb\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "a\r\nb"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 7
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-escaped-lf",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"a\\nb\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "a\nb"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 7
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-multi-ws",
+            "in": {
+                "fn": "tokenize",
+                "expression": "'a\nb' ~\t\"c\td\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "a\nb"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "~"
+                        },
+                        "cursor": 7
+                    },
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "c\td"
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 14
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-int",
+            "in": {
+                "fn": "tokenize",
+                "expression": "3"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 3
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 2
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-float",
+            "in": {
+                "fn": "tokenize",
+                "expression": "0.787"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 0.787
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-leading-dot",
+            "in": {
+                "fn": "tokenize",
+                "expression": ".1234"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 0.1234
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 6
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-underscores",
+            "in": {
+                "fn": "tokenize",
+                "expression": "188_165.1_178"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 188165.1178
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 14
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-scientific",
+            "in": {
+                "fn": "tokenize",
+                "expression": "-.7_189e+10"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "-"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 7189000000
+                        },
+                        "cursor": 2
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 12
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-number-trailing-dot",
+            "in": {
+                "fn": "tokenize",
+                "expression": "5."
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 5
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-range-operator",
+            "in": {
+                "fn": "tokenize",
+                "expression": ".."
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": ".."
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-range-numbers",
+            "in": {
+                "fn": "tokenize",
+                "expression": "23..26"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 23
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": ".."
+                        },
+                        "cursor": 3
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 26
+                        },
+                        "cursor": 5
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 7
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-complex-expr",
+            "in": {
+                "fn": "tokenize",
+                "expression": "(3 + 5) ~ foo(\"bar\").baz[4] - 1.99E+3 + ~qux"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "("
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 3
+                        },
+                        "cursor": 2
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "+"
+                        },
+                        "cursor": 4
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 5
+                        },
+                        "cursor": 6
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": ")"
+                        },
+                        "cursor": 7
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "~"
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "foo"
+                        },
+                        "cursor": 11
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "("
+                        },
+                        "cursor": 14
+                    },
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "bar"
+                        },
+                        "cursor": 15
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": ")"
+                        },
+                        "cursor": 20
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "."
+                        },
+                        "cursor": 21
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "baz"
+                        },
+                        "cursor": 22
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "["
+                        },
+                        "cursor": 25
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 4
+                        },
+                        "cursor": 26
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "]"
+                        },
+                        "cursor": 27
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "-"
+                        },
+                        "cursor": 29
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "float",
+                            "v": 1990
+                        },
+                        "cursor": 31
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "+"
+                        },
+                        "cursor": 39
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "~"
+                        },
+                        "cursor": 41
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "qux"
+                        },
+                        "cursor": 42
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 45
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-operator-collision-not-in",
+            "in": {
+                "fn": "tokenize",
+                "expression": "foo.not in [bar]"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "foo"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "."
+                        },
+                        "cursor": 4
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "not"
+                        },
+                        "cursor": 5
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "in"
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "["
+                        },
+                        "cursor": 12
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "bar"
+                        },
+                        "cursor": 13
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "]"
+                        },
+                        "cursor": 16
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 17
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-operator-xor",
+            "in": {
+                "fn": "tokenize",
+                "expression": "foo xor bar"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "foo"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "xor"
+                        },
+                        "cursor": 5
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "bar"
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 12
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-operators-word",
+            "in": {
+                "fn": "tokenize",
+                "expression": "a starts with b and c ends with d or e contains f and g matches h and i not in j"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "starts with"
+                        },
+                        "cursor": 3
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "b"
+                        },
+                        "cursor": 15
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "and"
+                        },
+                        "cursor": 17
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "c"
+                        },
+                        "cursor": 21
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "ends with"
+                        },
+                        "cursor": 23
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "d"
+                        },
+                        "cursor": 33
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "or"
+                        },
+                        "cursor": 35
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "e"
+                        },
+                        "cursor": 38
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "contains"
+                        },
+                        "cursor": 40
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "f"
+                        },
+                        "cursor": 49
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "and"
+                        },
+                        "cursor": 51
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "g"
+                        },
+                        "cursor": 55
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "matches"
+                        },
+                        "cursor": 57
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "h"
+                        },
+                        "cursor": 65
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "and"
+                        },
+                        "cursor": 67
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "i"
+                        },
+                        "cursor": 71
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "not in"
+                        },
+                        "cursor": 73
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "j"
+                        },
+                        "cursor": 80
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 81
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-operators-symbolic",
+            "in": {
+                "fn": "tokenize",
+                "expression": "a === b !== c == d != e >= f <= g << h >> i ** j || k && l"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "==="
+                        },
+                        "cursor": 3
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "b"
+                        },
+                        "cursor": 7
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "!=="
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "c"
+                        },
+                        "cursor": 13
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "=="
+                        },
+                        "cursor": 15
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "d"
+                        },
+                        "cursor": 18
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "!="
+                        },
+                        "cursor": 20
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "e"
+                        },
+                        "cursor": 23
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": ">="
+                        },
+                        "cursor": 25
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "f"
+                        },
+                        "cursor": 28
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "<="
+                        },
+                        "cursor": 30
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "g"
+                        },
+                        "cursor": 33
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "<<"
+                        },
+                        "cursor": 35
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "h"
+                        },
+                        "cursor": 38
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": ">>"
+                        },
+                        "cursor": 40
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "i"
+                        },
+                        "cursor": 43
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "**"
+                        },
+                        "cursor": 45
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "j"
+                        },
+                        "cursor": 48
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "||"
+                        },
+                        "cursor": 50
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "k"
+                        },
+                        "cursor": 53
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "&&"
+                        },
+                        "cursor": 55
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "l"
+                        },
+                        "cursor": 58
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 59
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-punctuation-nullsafe",
+            "in": {
+                "fn": "tokenize",
+                "expression": "a?.b?.[0] ?? c ? d : e"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "a"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "?."
+                        },
+                        "cursor": 2
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "b"
+                        },
+                        "cursor": 4
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "?."
+                        },
+                        "cursor": 5
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "["
+                        },
+                        "cursor": 7
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 0
+                        },
+                        "cursor": 8
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "]"
+                        },
+                        "cursor": 9
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "??"
+                        },
+                        "cursor": 11
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "c"
+                        },
+                        "cursor": 14
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": "?"
+                        },
+                        "cursor": 16
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "d"
+                        },
+                        "cursor": 18
+                    },
+                    {
+                        "type": "punctuation",
+                        "value": {
+                            "t": "string",
+                            "v": ":"
+                        },
+                        "cursor": 20
+                    },
+                    {
+                        "type": "name",
+                        "value": {
+                            "t": "string",
+                            "v": "e"
+                        },
+                        "cursor": 22
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 23
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-comment-inline",
+            "in": {
+                "fn": "tokenize",
+                "expression": "65536 /* this is 2^16 */"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 65536
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 25
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-comment-nested-start",
+            "in": {
+                "fn": "tokenize",
+                "expression": "2 /* /* comment1 */ * 4"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 2
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "operator",
+                        "value": {
+                            "t": "string",
+                            "v": "*"
+                        },
+                        "cursor": 21
+                    },
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 4
+                        },
+                        "cursor": 23
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 24
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-comment-multiline",
+            "in": {
+                "fn": "tokenize",
+                "expression": "/* line1\nline2 */ 42"
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "number",
+                        "value": {
+                            "t": "int",
+                            "v": 42
+                        },
+                        "cursor": 19
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 21
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-string-not-comment",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"/* this is not a comment */\""
+            },
+            "out": {
+                "ok": true,
+                "tokens": [
+                    {
+                        "type": "string",
+                        "value": {
+                            "t": "string",
+                            "v": "/* this is not a comment */"
+                        },
+                        "cursor": 1
+                    },
+                    {
+                        "type": "end of expression",
+                        "value": {
+                            "t": "null"
+                        },
+                        "cursor": 30
+                    }
+                ]
+            }
+        },
+        {
+            "id": "lex-error-unexpected-quote",
+            "in": {
+                "fn": "tokenize",
+                "expression": "service(faulty.expression.example').dummyMethod()"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected character \"'\" around position 33 for expression `service(faulty.expression.example').dummyMethod()`."
+            }
+        },
+        {
+            "id": "lex-error-unclosed-paren",
+            "in": {
+                "fn": "tokenize",
+                "expression": "service(unclosed.expression.dummyMethod()"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unclosed \"(\" around position 7 for expression `service(unclosed.expression.dummyMethod()`."
+            }
+        },
+        {
+            "id": "lex-error-unexpected-close-paren",
+            "in": {
+                "fn": "tokenize",
+                "expression": "service)not.opened.expression.dummyMethod()"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected \")\" around position 7 for expression `service)not.opened.expression.dummyMethod()`."
+            }
+        },
+        {
+            "id": "lex-error-mismatched-bracket",
+            "in": {
+                "fn": "tokenize",
+                "expression": "foo[\"some_key\")"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unclosed \"[\" around position 3 for expression `foo[\"some_key\")`."
+            }
+        },
+        {
+            "id": "lex-error-unclosed-comment",
+            "in": {
+                "fn": "tokenize",
+                "expression": "1 /* 2 * 3"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unclosed comment around position 2 for expression `1 /* 2 * 3`."
+            }
+        },
+        {
+            "id": "lex-error-unclosed-comment-second",
+            "in": {
+                "fn": "tokenize",
+                "expression": "1 /* 2 */ + 3 /* 4"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unclosed comment around position 14 for expression `1 /* 2 */ + 3 /* 4`."
+            }
+        },
+        {
+            "id": "lex-error-unterminated-string",
+            "in": {
+                "fn": "tokenize",
+                "expression": "\"\\a\\a\\a\\a\\a\\"
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected character \"\"\" around position 0 for expression `\"\\a\\a\\a\\a\\a\\`."
+            }
+        }
+    ]
+}

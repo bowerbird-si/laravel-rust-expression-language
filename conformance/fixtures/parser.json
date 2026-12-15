@@ -1,0 +1,727 @@
+{
+    "schema": 1,
+    "group": "parser",
+    "cases": [
+        {
+            "id": "parse-literal-true",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "true"
+            },
+            "out": {
+                "ok": true,
+                "dump": "true"
+            }
+        },
+        {
+            "id": "parse-literal-true-upper",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "TRUE"
+            },
+            "out": {
+                "ok": true,
+                "dump": "true"
+            }
+        },
+        {
+            "id": "parse-literal-false",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "false"
+            },
+            "out": {
+                "ok": true,
+                "dump": "false"
+            }
+        },
+        {
+            "id": "parse-literal-false-upper",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "FALSE"
+            },
+            "out": {
+                "ok": true,
+                "dump": "false"
+            }
+        },
+        {
+            "id": "parse-literal-null",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "null"
+            },
+            "out": {
+                "ok": true,
+                "dump": "null"
+            }
+        },
+        {
+            "id": "parse-literal-null-upper",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "NULL"
+            },
+            "out": {
+                "ok": true,
+                "dump": "null"
+            }
+        },
+        {
+            "id": "parse-name",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a",
+                "names": [
+                    "a"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "a"
+            }
+        },
+        {
+            "id": "parse-name-alias",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "bar",
+                "names": {
+                    "foo": "bar"
+                }
+            },
+            "out": {
+                "ok": true,
+                "dump": "foo"
+            }
+        },
+        {
+            "id": "parse-precedence-arith",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "1 + 2 * 3 - 4 / 2"
+            },
+            "out": {
+                "ok": true,
+                "dump": "((1 + (2 * 3)) - (4 / 2))"
+            }
+        },
+        {
+            "id": "parse-precedence-power-right-assoc",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "2 ** 3 ** 2"
+            },
+            "out": {
+                "ok": true,
+                "dump": "(2 ** (3 ** 2))"
+            }
+        },
+        {
+            "id": "parse-precedence-unary-vs-power",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "-2 ** 2"
+            },
+            "out": {
+                "ok": true,
+                "dump": "((- 2) ** 2)"
+            }
+        },
+        {
+            "id": "parse-precedence-not-vs-or",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "not foo or foo.not",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "((not foo) or foo.not)"
+            }
+        },
+        {
+            "id": "parse-precedence-xor",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a or b xor c and d",
+                "names": [
+                    "a",
+                    "b",
+                    "c",
+                    "d"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a or (b xor (c and d)))"
+            }
+        },
+        {
+            "id": "parse-precedence-bitwise",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a | b ^ c & d",
+                "names": [
+                    "a",
+                    "b",
+                    "c",
+                    "d"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a | (b ^ (c & d)))"
+            }
+        },
+        {
+            "id": "parse-precedence-range-and-concat",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "0..3"
+            },
+            "out": {
+                "ok": true,
+                "dump": "(0 .. 3)"
+            }
+        },
+        {
+            "id": "parse-array-trailing-comma",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "[a, b, c,]",
+                "names": [
+                    "a",
+                    "b",
+                    "c"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "[a, b, c]"
+            }
+        },
+        {
+            "id": "parse-hash-keys-and-trailing-comma",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "{a: 1, \"b\": 2, 3: 4, (m ~ \"k\"): 5,}",
+                "names": [
+                    "m"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "{\"a\": 1, \"b\": 2, 3: 4, ((m ~ \"k\")): 5}"
+            }
+        },
+        {
+            "id": "parse-conditional-full",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a ? b : c",
+                "names": [
+                    "a",
+                    "b",
+                    "c"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a ? b : c)"
+            }
+        },
+        {
+            "id": "parse-conditional-short-elvis",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a ?: b",
+                "names": [
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a ?: b)"
+            }
+        },
+        {
+            "id": "parse-conditional-no-else",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a ? b",
+                "names": [
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a ? b : null)"
+            }
+        },
+        {
+            "id": "parse-null-coalesce-chain",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "n ?? a ?? b",
+                "names": [
+                    "n",
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "((n) ?? (((a) ?? (b))))"
+            }
+        },
+        {
+            "id": "parse-null-coalesce-unknown-var",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "bar ?? \"default\"",
+                "names": []
+            },
+            "out": {
+                "ok": true,
+                "dump": "((bar ?? null) ?? (\"default\"))"
+            }
+        },
+        {
+            "id": "parse-postfix-chain",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "foo.bar().baz[3]?.qux()?.[\"k\"]",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "foo.bar().baz[3]?.qux()?.[\"k\"]"
+            }
+        },
+        {
+            "id": "parse-postfix-keyword-method",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "foo.not()",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "foo.not()"
+            }
+        },
+        {
+            "id": "parse-postfix-nullsafe-keyword",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "foo?.not()",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "foo?.not()"
+            }
+        },
+        {
+            "id": "parse-dump-complex-roundtrip",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "a - (b - a) * -(a ** b ** 2)",
+                "names": [
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(a - ((b - a) * (- (a ** (b ** 2)))))"
+            }
+        },
+        {
+            "id": "parse-dump-string-escapes",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "\"a\\tb\\nc\\rd\\ve\\ff\" ~ m",
+                "names": [
+                    "m"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(\"a\\tb\\nc\\rd\\ve\\ff\" ~ m)"
+            }
+        },
+        {
+            "id": "parse-dump-scalar-postfix",
+            "in": {
+                "fn": "parse_dump",
+                "expression": "(null)?.foo ?? m",
+                "names": [
+                    "m"
+                ]
+            },
+            "out": {
+                "ok": true,
+                "dump": "(((null)?.foo) ?? (m))"
+            }
+        },
+        {
+            "id": "lint-valid-basic",
+            "in": {
+                "fn": "lint",
+                "expression": "foo[\"some_key\"].callFunction(a ? b)",
+                "names": [
+                    "foo",
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-valid-nullsafe",
+            "in": {
+                "fn": "lint",
+                "expression": "foo[\"some_key\"]?.callFunction(a ? b)",
+                "names": [
+                    "foo",
+                    "a",
+                    "b"
+                ]
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-ignore-unknown-vars",
+            "in": {
+                "fn": "lint",
+                "expression": "foo.bar",
+                "names": [],
+                "flags": [
+                    "IGNORE_UNKNOWN_VARIABLES"
+                ]
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-ignore-unknown-funcs",
+            "in": {
+                "fn": "lint",
+                "expression": "foo()",
+                "names": [],
+                "flags": [
+                    "IGNORE_UNKNOWN_FUNCTIONS"
+                ]
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-ignore-both",
+            "in": {
+                "fn": "lint",
+                "expression": "foo(bar)",
+                "names": [],
+                "flags": [
+                    "IGNORE_UNKNOWN_VARIABLES",
+                    "IGNORE_UNKNOWN_FUNCTIONS"
+                ]
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-comments-valid",
+            "in": {
+                "fn": "lint",
+                "expression": "1 /** extra stars **/ + 1",
+                "names": []
+            },
+            "out": {
+                "ok": true
+            }
+        },
+        {
+            "id": "lint-error-unknown-var",
+            "in": {
+                "fn": "lint",
+                "expression": "foo.bar",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Variable \"foo\" is not valid around position 1 for expression `foo.bar`."
+            }
+        },
+        {
+            "id": "lint-error-unknown-var-suggestion",
+            "in": {
+                "fn": "lint",
+                "expression": "foo > bar",
+                "names": [
+                    "foo",
+                    "baz"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Variable \"bar\" is not valid around position 7 for expression `foo > bar`. Did you mean \"baz\"?"
+            }
+        },
+        {
+            "id": "lint-error-unknown-func",
+            "in": {
+                "fn": "lint",
+                "expression": "foo()",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "The function \"foo\" does not exist around position 1 for expression `foo()`."
+            }
+        },
+        {
+            "id": "lint-error-unknown-func-suggestion",
+            "in": {
+                "fn": "lint",
+                "expression": "minn(1, 2)",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "The function \"minn\" does not exist around position 1 for expression `minn(1, 2)`. Did you mean \"min\"?"
+            }
+        },
+        {
+            "id": "lint-error-trailing-token",
+            "in": {
+                "fn": "lint",
+                "expression": "foo[\"a\"] foo[\"b\"]",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"name\" of value \"foo\" around position 10 for expression `foo[\"a\"] foo[\"b\"]`."
+            }
+        },
+        {
+            "id": "lint-error-double-slash",
+            "in": {
+                "fn": "lint",
+                "expression": "foo[\"some_key\"] // 2",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"operator\" of value \"/\" around position 18 for expression `foo[\"some_key\"] // 2`."
+            }
+        },
+        {
+            "id": "lint-error-missing-comma-array",
+            "in": {
+                "fn": "lint",
+                "expression": "[value1, value2 value3]",
+                "names": [
+                    "value1",
+                    "value2",
+                    "value3"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "An array element must be followed by a comma. Unexpected token \"name\" of value \"value3\" (\"punctuation\" expected with value \",\") around position 17 for expression `[value1, value2 value3]`."
+            }
+        },
+        {
+            "id": "lint-error-invalid-hash-key",
+            "in": {
+                "fn": "lint",
+                "expression": "{+: value1}",
+                "names": [
+                    "value1"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "A hash key must be a quoted string, a number, a name, or an expression enclosed in parentheses (unexpected token \"operator\" of value \"+\" around position 2 for expression `{+: value1}`."
+            }
+        },
+        {
+            "id": "lint-error-empty-array-index",
+            "in": {
+                "fn": "lint",
+                "expression": "foo[]",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"punctuation\" of value \"]\" around position 5 for expression `foo[]`."
+            }
+        },
+        {
+            "id": "lint-error-invalid-postfix-string",
+            "in": {
+                "fn": "lint",
+                "expression": "foo.\"bar\"",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Expected name around position 5 for expression `foo.\"bar\"`."
+            }
+        },
+        {
+            "id": "lint-error-invalid-postfix-number",
+            "in": {
+                "fn": "lint",
+                "expression": "foo.123",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"number\" of value \"0.123\" around position 4 for expression `foo.123`."
+            }
+        },
+        {
+            "id": "lint-error-invalid-postfix-dot-bracket",
+            "in": {
+                "fn": "lint",
+                "expression": "foo.[0]",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Expected name around position 5 for expression `foo.[0]`."
+            }
+        },
+        {
+            "id": "lint-error-invalid-postfix-nullsafe-empty",
+            "in": {
+                "fn": "lint",
+                "expression": "foo?.[]",
+                "names": [
+                    "foo"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"punctuation\" of value \"]\" around position 7 for expression `foo?.[]`."
+            }
+        },
+        {
+            "id": "lint-error-trailing-dot",
+            "in": {
+                "fn": "lint",
+                "expression": "node.",
+                "names": [
+                    "node"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected end of expression around position 6 for expression `node.`."
+            }
+        },
+        {
+            "id": "lint-error-unclosed-comment",
+            "in": {
+                "fn": "lint",
+                "expression": "1 /* no closing",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unclosed comment around position 2 for expression `1 /* no closing`."
+            }
+        },
+        {
+            "id": "lint-error-stray-comment-close",
+            "in": {
+                "fn": "lint",
+                "expression": "1 + no start */",
+                "names": [
+                    "no",
+                    "start"
+                ]
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Unexpected token \"name\" of value \"start\" around position 8 for expression `1 + no start */`."
+            }
+        },
+        {
+            "id": "lint-error-deep-parens",
+            "in": {
+                "fn": "lint",
+                "expression": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Expression is nested too deeply, the maximum nesting level is 256 around position 257 for expression `((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))`."
+            }
+        },
+        {
+            "id": "lint-error-deep-chain",
+            "in": {
+                "fn": "lint",
+                "expression": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+                "names": []
+            },
+            "out": {
+                "ok": false,
+                "error_kind": "SyntaxError",
+                "message": "Expression is nested too deeply, the maximum nesting level is 256 around position 511 for expression `1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1`."
+            }
+        }
+    ]
+}

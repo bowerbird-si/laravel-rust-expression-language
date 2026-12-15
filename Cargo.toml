@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +13,9 @@ homepage = "https://oss.bowerbird.si/expression-language/"
 authors = ["Bowerbird SI"]
 
 [workspace.dependencies]
+thiserror = "2"
+regex = "1"
+
 # The framework, when a crate needs it (add `laravel-rust.workspace = true` to that crate):
 # laravel-rust = { version = "0.3", default-features = false }
 [workspace.lints.rust]
