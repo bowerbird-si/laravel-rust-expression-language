@@ -102,12 +102,8 @@ impl ConstantFunctionProvider {
                     ),
                 });
             }
-            let mut pattern = regex::escape(name).replace("\\*", "[^:]*");
-            if pattern.ends_with("[^:]*") {
-                pattern.pop();
-                pattern.push('+');
-            }
-            patterns.push(pattern);
+            // Symfony's trailing possessive quantifier still matches zero characters.
+            patterns.push(regex::escape(name).replace("\\*", "[^:]*"));
         }
         let allowlist = if patterns.is_empty() {
             None
@@ -178,6 +174,35 @@ impl ExpressionFunctionProvider for ConstantFunctionProvider {
             ExpressionFunction::new("constant", move |_, args| constants.lookup(args, false)),
             ExpressionFunction::new("enum", move |_, args| cases.lookup(args, true)),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constant_wildcard_matches_an_empty_suffix() -> Result<(), Error> {
+        let provider = ConstantFunctionProvider::new(
+            ["ROLE_*"],
+            BTreeMap::from([
+                ("ROLE_".into(), Value::Int(1)),
+                ("ROLE_ADMIN".into(), Value::Int(2)),
+            ]),
+        )?;
+        let language = ExpressionLanguage::builder().provider(&provider).build()?;
+
+        assert!(
+            language
+                .evaluate("constant('ROLE_')", &Variables::new())?
+                .strict_eq(&Value::Int(1))
+        );
+        assert!(
+            language
+                .evaluate("constant('ROLE_ADMIN')", &Variables::new())?
+                .strict_eq(&Value::Int(2))
+        );
+        Ok(())
     }
 }
 

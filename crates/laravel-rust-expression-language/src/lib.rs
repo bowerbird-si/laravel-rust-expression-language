@@ -6,7 +6,16 @@
 //! assert_eq!(laravel_rust_expression_language::version(), env!("CARGO_PKG_VERSION"));
 //! ```
 #![forbid(unsafe_code)]
-#![deny(missing_docs)]
+#![deny(missing_docs, clippy::unwrap_used, clippy::expect_used)]
+
+mod config;
+mod provider;
+mod rule;
+
+pub use config::ExpressionLanguageConfig;
+pub use laravel_rust_expression_language_core::*;
+pub use provider::ExpressionLanguageServiceProvider;
+pub use rule::ExpressionRule;
 
 /// The version of this crate.
 ///

@@ -15,14 +15,55 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
+laravel-rust = { version = "0.3", default-features = false }
+tokio = { version = "1", features = ["macros", "rt"] }
 laravel-rust-expression-language = { git = "https://github.com/bowerbird-si/laravel-rust-expression-language" }
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+//! Evaluate a pricing condition with a custom function and a bounded range.
 
-fn main() {
-    println!("laravel-rust-expression-language {}", laravel_rust_expression_language::version());
+use laravel::Application;
+use laravel_rust_expression_language::{
+    Error, ExpressionFunction, ExpressionLanguage, ExpressionLanguageServiceProvider, LimitKind, Limits,
+    Value, Variables,
+};
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> laravel::Result<()> {
+    let discounted = ExpressionFunction::new("discounted", |_, args| match args {
+        [Value::Int(total)] => Ok(Value::Int(total.saturating_sub(10))),
+        _ => Err(Error::Type {
+            message: "discounted() expects one integer".into(),
+        }),
+    });
+
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(
+                ExpressionLanguageServiceProvider::new()
+                    .function(discounted)
+                    .limits(Limits::default().with_max_range_len(10)),
+            );
+        })
+        .create();
+    app.boot().await?;
+    let language = app.resolve::<ExpressionLanguage>().await;
+
+    let variables = Variables::from([("total".into(), Value::Int(55))]);
+    let eligible = language.evaluate("discounted(total) < 50", &variables)?;
+    assert!(eligible.strict_eq(&Value::Bool(true)));
+    println!("Eligible for the offer");
+
+    assert!(matches!(
+        language.evaluate("1..100", &variables),
+        Err(Error::LimitExceeded {
+            limit: LimitKind::RangeLength,
+            ..
+        })
+    ));
+    println!("Range exceeded the configured limit");
+    Ok(())
 }
 ```
 
@@ -61,12 +102,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-expression-language
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-expression-language` | none | — | — | 1.99 |
+| `laravel-rust-expression-language` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-expression-language-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-27 tests · 252 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+36 tests · 252 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

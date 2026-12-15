@@ -3,8 +3,8 @@ name = "laravel-rust-expression-language"
 description = "Rust port of symfony/expression-language: parse, lint and evaluate expressions with bounded execution. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-expression-language"
 readme = "README.md"
-keywords = ["laravel", "expression-language", "symfony"]
-categories = ["web-programming"]
+keywords = ["laravel", "expression-language", "symfony", "parser", "dsl"]
+categories = ["web-programming", "parser-implementations"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
@@ -15,6 +15,13 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-expression-language-core = { version = "0.1.0", path = "../laravel-rust-expression-language-core" }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json = "1.0.157"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [lints]
 workspace = true
