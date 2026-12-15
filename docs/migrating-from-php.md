@@ -61,7 +61,7 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed below with its
 
 1. **No `compile()` or `Compiler`:** emitting PHP source code has no meaning in Rust. Call `parse()` once to get a `ParsedExpression` and pass `&parsed` to `evaluate()`.
 2. **No `CompiledExpressionLanguage` or `dumpCompiled()`:** generating and `require`-ing a PHP file has no meaning in Rust. Pre-parse expressions at startup and reuse cached `ParsedExpression` values across threads.
-3. **No `SerializedParsedExpression`:** PHP `unserialize()` is unsafe on untrusted bytes and has no Rust equivalent. Cache parsed ASTs in memory via `ExpressionCache`.
+3. **No `SerializedParsedExpression`:** Rust has no equivalent of PHP `serialize()`/`unserialize()` for parsed expressions; cache parsed ASTs in memory via `ExpressionCache`.
 4. **No default unrestricted `constant()` or `enum()`:** Symfony 8.2 deprecated the unrestricted built-ins in favour of `ConstantFunctionProvider`. Register `ConstantFunctionProvider::new(allowed, entries)` explicitly when expressions need named constants or enums.
 5. **No `ExpressionFunction::fromPhp()`:** Rust has no runtime PHP function table. Register typed closures with `ExpressionFunction::new()` or `ExpressionLanguage::register()`.
 

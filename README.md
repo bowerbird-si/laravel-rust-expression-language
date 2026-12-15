@@ -86,7 +86,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 - **No PHP source compilation (`compile()` / `Compiler`):** emitting executable PHP source code has no meaning in Rust. Use `parse()` to produce a reusable `ParsedExpression` AST and `lint()` to validate syntax.
 - **No precompiled PHP file dumps (`CompiledExpressionLanguage` / `dumpCompiled()`):** generating and `require`-ing PHP files has no meaning in Rust. Pre-parse expressions with `parse()` and reuse cached `ParsedExpression` values.
-- **No PHP `unserialize()` (`SerializedParsedExpression`):** PHP object deserialization is unsafe on untrusted bytes and has no Rust equivalent. Cache parsed expressions in memory through `ExpressionCache`.
+- **No PHP `unserialize()` (`SerializedParsedExpression`):** Rust has no equivalent of PHP `serialize()`/`unserialize()` for parsed expressions; cache parsed ASTs in memory through `ExpressionCache`.
 - **No default unrestricted `constant()` or `enum()`:** Symfony 8.2 deprecated the unrestricted built-ins in favour of `ConstantFunctionProvider`. In Rust, `constant()` and `enum()` are omitted by default; register `ConstantFunctionProvider` with an explicit map of allowed constants and enum values.
 - **No `ExpressionFunction::fromPhp()`:** Rust has no global PHP function table. Register typed closures with `ExpressionFunction::new()` or `ExpressionLanguage::register()`.
 - **Token stream inspection:** `TokenStream::tokens()` exposes immutable tokens. Use `is_eof()` and `expression()` to inspect the stream. Token tests and mutable cursor stepping stay inside the parser.

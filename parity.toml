@@ -491,7 +491,7 @@ id = "function.builtin_constant_enum"
 upstream = "ExpressionLanguage default built-in unrestricted constant() and enum() (deprecated in Symfony 8.2)"
 status = "diverged"
 core = false
-reason = "Unrestricted constant() and enum() are omitted by default because Rust has no global PHP symbol table and unrestricted lookup is unsafe; callers register ConstantFunctionProvider with explicit values and allowlist patterns."
+reason = "Unrestricted constant() and enum() are omitted by default because Rust has no global runtime constant table; callers register ConstantFunctionProvider with explicit values and allowlist patterns."
 
 [[ability]]
 id = "function.from_php"
@@ -524,7 +524,7 @@ id = "cache.serialized_parsed_expression"
 upstream = "SerializedParsedExpression unserializes PHP-serialized Node trees via unserialize()"
 status = "diverged"
 core = false
-reason = "PHP unserialize() is unsafe on untrusted input and has no Rust equivalent; ParsedExpression is cached in memory via ExpressionCache without arbitrary deserialization."
+reason = "Rust has no equivalent of PHP serialize()/unserialize() for parsed expressions; parsed expressions are immutable ASTs cached in memory via ExpressionCache."
 
 [[ability]]
 id = "compile.php_source"
