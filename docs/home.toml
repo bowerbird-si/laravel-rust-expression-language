@@ -1,6 +1,6 @@
 tagline = "Rust port of symfony/expression-language: parse, lint, and evaluate expressions with bounded execution."
 lead = "Lexes, parses, lints, and evaluates Symfony ExpressionLanguage expressions in pure Rust with explicit resource budgets, linear-time regex matching, caller-exposed objects, and a Laravel for Rust 0.3 service provider and validation rule. Verified against 252 PHP-generated fixtures."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-expression-language laravel-rust-expression-language"
+install = "cargo add laravel-rust-expression-language@0.1"
 
 [[feature]]
 title = "Full operator and syntax parity"

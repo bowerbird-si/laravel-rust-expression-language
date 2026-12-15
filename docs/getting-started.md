@@ -15,14 +15,14 @@ Add the Laravel adapter to `Cargo.toml`:
 ```toml
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false }
-laravel-rust-expression-language = { git = "https://github.com/bowerbird-si/laravel-rust-expression-language" }
+laravel-rust-expression-language = "0.1"
 ```
 
 For a framework-free Rust binary or library, depend on the core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-expression-language-core = { git = "https://github.com/bowerbird-si/laravel-rust-expression-language" }
+laravel-rust-expression-language-core = "0.1"
 ```
 
 ## Minimal evaluation

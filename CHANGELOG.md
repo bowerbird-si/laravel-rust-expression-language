@@ -6,6 +6,14 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+Requires `laravel-rust` 0.3 for `laravel-rust-expression-language`; `laravel-rust-expression-language-core` is framework-free.
+
 ### Added
 
-- The package scaffold.
+- Framework-free `laravel-rust-expression-language-core` crate porting `symfony/expression-language` v8.2.1: lexer, precedence-climbing parser, opaque arena AST with canonical `dump()`, linter (`IGNORE_UNKNOWN_VARIABLES`, `IGNORE_UNKNOWN_FUNCTIONS`), evaluator across all logical, bitwise, arithmetic, comparison, string, strict `in`/`not in`, range (`..`), `matches`, conditional, null-safe (`?.`, `?.()`, `?.[]`), and null-coalescing (`??`) operators.
+- Explicit function allowlisting (`min`, `max`, `count` built-ins, `ExpressionFunction`, `ExpressionFunctionProvider`, `ConstantFunctionProvider` for allowlisted constants and unit/backed enums) and caller-exposed object access (`ObjectAccessor`, `SimpleObject`).
+- Resource budgets (`Limits`) bounding expression length, tokens, nesting depth, evaluation steps, range length, string size, collection length, variable-name metadata, linear-time regex cost, and 1,024-entry LRU / pluggable `ExpressionCache`.
+- Laravel for Rust 0.3 adapter (`laravel-rust-expression-language`) with `ExpressionLanguageConfig` (`EXPRESSION_LANGUAGE_*`), `ExpressionLanguageServiceProvider`, and `ExpressionRule`.
+- 252 PHP 8.5 conformance fixtures, 31 security/limit tests, 10 adapter tests, 3 fuzz targets with seed corpora, threat model, and full user documentation.
