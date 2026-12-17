@@ -13,9 +13,9 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false }
+laravel-rust = { version = "0.4", default-features = false }
 tokio = { version = "1", features = ["macros", "rt"] }
-laravel-rust-expression-language = "0.1"
+laravel-rust-expression-language = "0.2"
 ```
 
 ```rust
@@ -104,7 +104,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-expression-language
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-expression-language` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-expression-language` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-expression-language-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

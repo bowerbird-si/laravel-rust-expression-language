@@ -1,5 +1,5 @@
 tagline = "Rust port of symfony/expression-language: parse, lint, and evaluate expressions with bounded execution."
-lead = "Lexes, parses, lints, and evaluates Symfony ExpressionLanguage expressions in pure Rust with explicit resource budgets, linear-time regex matching, caller-exposed objects, and a Laravel for Rust 0.3 service provider and validation rule. Verified against 252 PHP-generated fixtures."
+lead = "Lexes, parses, lints, and evaluates Symfony ExpressionLanguage expressions in pure Rust with explicit resource budgets, linear-time regex matching, caller-exposed objects, and a Laravel for Rust 0.4 service provider and validation rule. Verified against 252 PHP-generated fixtures."
 install = "cargo add laravel-rust-expression-language@0.1"
 
 [[feature]]
@@ -19,7 +19,7 @@ title = "Explicit functions and objects"
 text = "Allowlists only registered functions, explicit ConstantFunctionProvider registries, and caller-exposed SimpleObject or ObjectAccessor members."
 
 [[feature]]
-title = "Laravel for Rust 0.3 integration"
+title = "Laravel for Rust 0.4 integration"
 text = "Ships ExpressionLanguageConfig for EXPRESSION_LANGUAGE_* env limits, ExpressionLanguageServiceProvider, and ExpressionRule for form validation."
 
 [[feature]]
