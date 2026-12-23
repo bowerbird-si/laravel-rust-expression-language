@@ -5,7 +5,7 @@ Install `laravel-rust-expression-language`, evaluate an expression with variable
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- `laravel-rust` 0.4 when using the Laravel adapter (`laravel-rust-expression-language`).
+- `laravel-rust` 0.5 when using the Laravel adapter (`laravel-rust-expression-language`).
 - If you do not use Laravel, depend directly on the framework-free `laravel-rust-expression-language-core` crate.
 
 ## Installation
@@ -14,15 +14,15 @@ Add the Laravel adapter to `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.4", default-features = false }
-laravel-rust-expression-language = "0.2"
+laravel-rust = { version = "0.5", default-features = false }
+laravel-rust-expression-language = "0.3"
 ```
 
 For a framework-free Rust binary or library, depend on the core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-expression-language-core = "0.2"
+laravel-rust-expression-language-core = "0.3"
 ```
 
 ## Minimal evaluation

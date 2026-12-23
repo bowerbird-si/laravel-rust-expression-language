@@ -1,7 +1,7 @@
 # laravel-rust-expression-language
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-expression-language/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-expression-language/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-expression-language?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-expression-language) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-expression-language?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-expression-language) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20252%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-expression-language/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-expression-language/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-expression-language?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-expression-language) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-expression-language?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-expression-language) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20252%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`symfony/expression-language`](https://github.com/symfony/expression-language): parse, lint and evaluate expressions with bounded execution.
@@ -13,9 +13,9 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.4", default-features = false }
+laravel-rust = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["macros", "rt"] }
-laravel-rust-expression-language = "0.2"
+laravel-rust-expression-language = "0.3"
 ```
 
 ```rust
@@ -104,7 +104,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-expression-language
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-expression-language` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-expression-language` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-expression-language-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
